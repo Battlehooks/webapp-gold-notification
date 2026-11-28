@@ -12,6 +12,8 @@ from app import db
 DEFAULT_DAYS = 90
 MAX_DAYS = 365
 INTRADAY_HOURS = 2
+# Quotes for these assets come from Indodax; every other asset's quotes come from Yahoo Finance.
+INDODAX_QUOTE_IDS = frozenset({"crypto-usdc", "crypto-xrp", "crypto-paxg", "crypto-xaut"})
 PLUANG = "https://pluang.com"
 SPOT = f"{PLUANG}/explore/crypto/spot"
 GOLD = f"{PLUANG}/explore/metals-plus/gold"
@@ -34,9 +36,13 @@ class Asset:
     def time_zone(self) -> str:
         if self.category == "crypto":
             return "UTC"
-        if self.currency == "USD":
+        if self.category in {"us-stocks", "us-etfs"}:
             return "America/New_York"
         return "Asia/Jakarta"
+
+    @property
+    def quote_provider(self) -> str:
+        return "Indodax" if self.id in INDODAX_QUOTE_IDS else "Yahoo Finance"
 
     @property
     def price_types(self) -> tuple[str, ...]:
@@ -59,11 +65,12 @@ ASSETS = {
         Asset("idx-bbca", "BBCA", "Bank Central Asia", "idx-stocks", "IDR", "share", IDX),
         Asset("idx-bbri", "BBRI", "Bank Rakyat Indonesia", "idx-stocks", "IDR", "share", IDX),
         Asset("idx-tlkm", "TLKM", "Telkom Indonesia", "idx-stocks", "IDR", "share", IDX),
-        Asset("us-aapl", "AAPL", "Apple", "us-stocks", "USD", "share", US),
-        Asset("us-nvda", "NVDA", "NVIDIA", "us-stocks", "USD", "share", US),
-        Asset("us-voo", "VOO", "Vanguard S&P 500 ETF", "us-etfs", "USD", "share", US),
-        Asset("us-vt", "VT", "Vanguard Total World Stock ETF", "us-etfs", "USD", "share", US),
-        Asset("us-bndx", "BNDX", "Vanguard Total International Bond ETF", "us-etfs", "USD", "share", US),
+        # US assets are stored in IDR: Yahoo USD closes are converted with the live USDIDR=X rate.
+        Asset("us-aapl", "AAPL", "Apple", "us-stocks", "IDR", "share", US),
+        Asset("us-nvda", "NVDA", "NVIDIA", "us-stocks", "IDR", "share", US),
+        Asset("us-voo", "VOO", "Vanguard S&P 500 ETF", "us-etfs", "IDR", "share", US),
+        Asset("us-vt", "VT", "Vanguard Total World Stock ETF", "us-etfs", "IDR", "share", US),
+        Asset("us-bndx", "BNDX", "Vanguard Total International Bond ETF", "us-etfs", "IDR", "share", US),
         Asset("mf-bdkm", "BDKM", "Batavia Dana Kas Maxima", "mutual-funds", "IDR", "unit", FUNDS),
     )
 }
@@ -116,7 +123,12 @@ def listing():
         quotes = latest_quotes(conn)
         return {
             "assets": [
-                {**asdict(asset), "latest": latest.get(asset.id), "quote": quotes.get(asset.id)}
+                {
+                    **asdict(asset),
+                    "latest": latest.get(asset.id),
+                    "quote": quotes.get(asset.id),
+                    "quote_provider": asset.quote_provider,
+                }
                 for asset in ASSETS.values()
             ]
         }
@@ -159,6 +171,7 @@ def history(asset_id: str, days: int = Query(DEFAULT_DAYS, ge=1, le=MAX_DAYS)):
             "asset_id": asset_id,
             "provider": latest["provider"] if latest else None,
             "price_type": latest["price_type"] if latest else None,
+            "quote_provider": asset.quote_provider,
             "points": points,
             "intraday": [dict(row) for row in quotes],
         }

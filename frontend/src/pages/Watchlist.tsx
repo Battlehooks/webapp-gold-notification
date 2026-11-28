@@ -121,7 +121,7 @@ export function Watchlist({ assetId }: { assetId?: string }) {
                     <span className="watchlist-quote">
                       {asset.quote ? <>
                         <strong>{formatPrice(asset.quote.last, asset)}</strong>
-                        <span className="watchlist-meta">Indodax · {formatQuoteDate(asset.quote.sampled_at)} WIB</span>
+                        <span className="watchlist-meta">{asset.quote_provider} · {formatQuoteDate(asset.quote.sampled_at)} WIB</span>
                       </> : asset.latest ? <>
                         <strong>{formatPrice(asset.latest.value, asset)}</strong>
                         <span className="watchlist-meta">{asset.latest.provider} · {formatDate(asset.latest.session_date)}</span>
@@ -191,7 +191,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
             {quote ? (
               <>
                 <h2>{formatPrice(quote.last, asset)}</h2>
-                <p className="watchlist-meta">Indodax · Last trade · {asset.currency} per {asset.unit}</p>
+                <p className="watchlist-meta">{asset.quote_provider} · Last price · {asset.currency} per {asset.unit}</p>
                 <p className="watchlist-meta">Sampled {formatQuoteDate(quote.sampled_at)} WIB</p>
               </>
             ) : last && (
