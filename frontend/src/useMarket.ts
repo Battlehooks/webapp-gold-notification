@@ -39,8 +39,6 @@ export interface Market {
   bySource: Record<string, Asset>;
   /** Newest first, at most 2 per group; a group is missing until its history loads. */
   runs: Record<string, AnalysisRun[]>;
-  /** Groups ordered largest first -- the default tab. */
-  defaultGroup: string | undefined;
   error: string | null;
   narrating: Record<string, boolean>;
   narrate: (group: string) => Promise<void>;
@@ -128,9 +126,5 @@ export function useMarket(): Market {
     : [];
   const bySource = Object.fromEntries(assets.map((a) => [a.source, a]));
 
-  const defaultGroup = [...groups].sort(
-    (a, b) => (meta?.groups[b].sources.length ?? 0) - (meta?.groups[a].sources.length ?? 0)
-  )[0];
-
-  return { meta, groups, assets, bySource, runs, defaultGroup, error, narrating, narrate };
+  return { meta, groups, assets, bySource, runs, error, narrating, narrate };
 }

@@ -3,6 +3,7 @@ import { useApp } from "../appContext";
 import { AreaChart } from "../components/AreaChart";
 import { AskThread } from "../components/AskPanel";
 import { AssetListRow, ChangeList, HoldingsEmpty, HoldingTile } from "../components/Pieces";
+import { WatchlistAssetRows } from "../components/WatchlistAssetRows";
 import { fmtJakarta, fmtJakartaTime, fmtPctOrDash, fmtRp } from "../format";
 import { latestRunTime, OVERVIEW_CHIPS } from "../model";
 import { changeColor } from "../signal";
@@ -208,25 +209,26 @@ function BriefText({ g, lead }: { g: string; lead?: boolean }) {
 
 function PhoneAssets() {
   const { market, held } = useApp();
-  const [picked, setPicked] = useState<string | null>(null);
-  const group = picked && market.groups.includes(picked) ? picked : market.defaultGroup;
+  const [group, setGroup] = useState("");
+  const groups = [["", "All"], ...market.groups.map((g) => [g, groupShort(g)]), ["pluang", "Pluang"]];
   return (
     <>
       <span className="phone-title">All assets</span>
-      <div className="seg" style={{ display: "flex" }}>
-        {market.groups.map((g) => (
-          <label key={g} className="seg-opt" style={{ flex: 1, justifyContent: "center", padding: "7px 4px", fontSize: 12 }}>
-            <input type="radio" name="grp-ph" checked={g === group} onChange={() => setPicked(g)} />
-            {groupShort(g)}
+      <div className="seg phone-asset-filters">
+        {groups.map(([g, label]) => (
+          <label key={g} className="seg-opt">
+            <input type="radio" name="grp-ph" checked={g === group} onChange={() => setGroup(g)} />
+            {label}
           </label>
         ))}
       </div>
       <div style={{ display: "flex", flexDirection: "column" }}>
         {market.assets
-          .filter((a) => a.group === group)
+          .filter((a) => !group || a.group === group)
           .map((a) => (
             <AssetListRow key={a.source} a={a} owned={held.has(a.source)} />
           ))}
+        {(!group || group === "pluang") && <WatchlistAssetRows phone />}
       </div>
     </>
   );

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory, type WatchlistPriceType } from "../api";
+import { formatWatchlistPrice as formatPrice, useWatchlist, watchlistRefreshMs } from "../useWatchlist";
 import "./Watchlist.css";
 
 const savedKey = "pluang-watchlist-favorites";
-const refreshMs = 60_000;
 const categories: Record<string, string> = {
   crypto: "Spot crypto",
   "digital-gold": "Digital gold",
@@ -33,15 +33,6 @@ const quoteDateFormat = new Intl.DateTimeFormat("en-GB", {
 const formatQuoteDate = (stamp: string) => quoteDateFormat.format(new Date(stamp));
 const detailPath = (asset: WatchlistAsset) => `#/watchlist/${asset.id}`;
 
-function formatPrice(value: number, asset: WatchlistAsset) {
-  return new Intl.NumberFormat(asset.currency === "IDR" ? "id-ID" : "en-US", {
-    style: "currency",
-    currency: asset.currency,
-    minimumFractionDigits: asset.currency === "IDR" ? 0 : 2,
-    maximumFractionDigits: 4,
-  }).format(value);
-}
-
 function savedFavorites(): string[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(savedKey) ?? "[]");
@@ -61,32 +52,11 @@ function Star({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: bo
 }
 
 export function Watchlist({ assetId }: { assetId?: string }) {
-  const [assets, setAssets] = useState<WatchlistAsset[]>();
-  const [error, setError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { assets, error, retry } = useWatchlist();
   const [favorites, setFavorites] = useState(savedFavorites);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const refresh = () => {
-      void marketData.watchlist(controller.signal).then(({ assets }) => {
-        if (controller.signal.aborted) return;
-        setAssets(assets);
-        setError(false);
-      }).catch(() => {
-        if (!controller.signal.aborted) setError(true);
-      });
-    };
-    refresh();
-    const timer = window.setInterval(refresh, refreshMs);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-    };
-  }, [attempt]);
 
   function toggleFavorite(id: string) {
     const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
@@ -112,10 +82,7 @@ export function Watchlist({ assetId }: { assetId?: string }) {
       {error ? (
         <div className="watchlist-state">
           <p role="alert">The watchlist could not load.</p>
-          <button type="button" className="btn btn-secondary" onClick={() => {
-            setError(false);
-            setAttempt((value) => value + 1);
-          }}>Retry</button>
+          <button type="button" className="btn btn-secondary" onClick={retry}>Retry</button>
         </div>
       ) : !assets ? <p role="status">Loading assets…</p> : assetId ? (
         selected ? <Detail key={selected.id} asset={selected} favorite={favorites.includes(selected.id)}
@@ -189,7 +156,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
       });
     };
     refresh();
-    const timer = window.setInterval(refresh, refreshMs);
+    const timer = window.setInterval(refresh, watchlistRefreshMs);
     return () => {
       controller.abort();
       window.clearInterval(timer);

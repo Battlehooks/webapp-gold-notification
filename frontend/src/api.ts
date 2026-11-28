@@ -118,8 +118,8 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const marketData = {
   watchlist: (signal: AbortSignal) =>
     getJson<{ assets: WatchlistAsset[] }>(`${MARKET_DATA_URL}/watchlist/assets`, { signal }),
-  watchlistHistory: (id: string, signal: AbortSignal) =>
-    getJson<WatchlistHistory>(`${MARKET_DATA_URL}/watchlist/assets/${encodeURIComponent(id)}/history`, { signal }),
+  watchlistHistory: (id: string, signal: AbortSignal, days = 90) =>
+    getJson<WatchlistHistory>(`${MARKET_DATA_URL}/watchlist/assets/${encodeURIComponent(id)}/history?days=${days}`, { signal }),
   sources: () => getJson<GroupsResponse>(`${MARKET_DATA_URL}/sources`),
   prices: (source: string, days = 30, maxPoints?: number) =>
     getJson<{ source: string; points: PricePoint[] }>(

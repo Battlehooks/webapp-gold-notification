@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import { marketData, type WatchlistAsset } from "./api";
+
+export const watchlistRefreshMs = 60_000;
+
+export function useWatchlist() {
+  const [assets, setAssets] = useState<WatchlistAsset[]>();
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = () => {
+      void marketData.watchlist(controller.signal).then(({ assets }) => {
+        if (controller.signal.aborted) return;
+        setAssets(assets);
+        setError(false);
+      }).catch(() => {
+        if (!controller.signal.aborted) setError(true);
+      });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, watchlistRefreshMs);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [attempt]);
+
+  function retry() {
+    setError(false);
+    setAttempt((value) => value + 1);
+  }
+
+  return { assets, error, retry };
+}
+
+export function formatWatchlistPrice(value: number, asset: WatchlistAsset) {
+  return new Intl.NumberFormat(asset.currency === "IDR" ? "id-ID" : "en-US", {
+    style: "currency",
+    currency: asset.currency,
+    minimumFractionDigits: asset.currency === "IDR" ? 0 : 2,
+    maximumFractionDigits: 4,
+  }).format(value);
+}

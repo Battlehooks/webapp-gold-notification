@@ -4,6 +4,7 @@ import { AreaChart } from "../components/AreaChart";
 import { ChangeList, HoldingsEmpty, HoldingTile } from "../components/Pieces";
 import { SignalTag } from "../components/SignalTag";
 import { Sparkline } from "../components/Sparkline";
+import { WatchlistAssetRows } from "../components/WatchlistAssetRows";
 import { fmtJakarta, fmtJakartaDate, fmtJakartaTime, fmtPctOrDash, fmtRp } from "../format";
 import { lastPointTime, priceStr, sinceLabel } from "../model";
 import { changeColor } from "../signal";
@@ -135,21 +136,28 @@ function BriefCard() {
 
 function AssetTable() {
   const { market, held } = useApp();
-  const [picked, setPicked] = useState<string | null>(null);
-  const group = picked && market.groups.includes(picked) ? picked : market.defaultGroup;
-  const list = market.assets.filter((a) => a.group === group);
+  const [group, setGroup] = useState("");
+  const list = group ? market.assets.filter((a) => a.group === group) : market.assets;
 
   return (
     <>
       <div className="section-head">
         <h4>All assets</h4>
         <div className="seg">
+          <label className="seg-opt">
+            <input type="radio" name="grp-web" checked={!group} onChange={() => setGroup("")} />
+            All
+          </label>
           {market.groups.map((g) => (
             <label key={g} className="seg-opt">
-              <input type="radio" name="grp-web" checked={g === group} onChange={() => setPicked(g)} />
+              <input type="radio" name="grp-web" checked={g === group} onChange={() => setGroup(g)} />
               {groupLabel(g)} <span className="meta-text">{market.assets.filter((a) => a.group === g).length}</span>
             </label>
           ))}
+          <label className="seg-opt">
+            <input type="radio" name="grp-web" checked={group === "pluang"} onChange={() => setGroup("pluang")} />
+            Pluang
+          </label>
         </div>
       </div>
       {market.error && <div className="banner error">{market.error}</div>}
@@ -168,6 +176,7 @@ function AssetTable() {
           {list.map((a) => (
             <AssetRow key={a.source} a={a} owned={held.has(a.source)} />
           ))}
+          {(!group || group === "pluang") && <WatchlistAssetRows />}
         </tbody>
       </table>
     </>
