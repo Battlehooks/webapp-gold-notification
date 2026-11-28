@@ -78,6 +78,24 @@ python scripts/backfill_watchlist.py mf-bdkm --csv bdkm.csv --provider "Fund pro
   it to `/app/backfill_watchlist.py` with `docker compose cp`. Copy authorized input
   files to the container before referencing their paths as well.
 
+### Yahoo Finance (EURI, IDX stocks, US stocks/ETFs)
+
+Opt-in with `WATCHLIST_YAHOO_ENABLED=1`. Yahoo's chart endpoint is unofficial and its
+terms restrict redistribution and public display, so confirm the rights before
+enabling it, the same caveat as Indodax.
+
+- Prices are stored in IDR. USD closes (EURI, AAPL, NVDA, VOO, VT, BNDX) are multiplied
+  by the live `USDIDR=X` rate from Yahoo. The US assets are catalogued in IDR.
+- Daily closes refresh at 06:00 UTC for the last 90 completed days, subject to
+  `WATCHLIST_START_DATE`.
+- Minute quotes refresh every 5 minutes. Yahoo keeps only about seven days of 1-minute
+  history. The service retains two days of quotes and shows the latest two hours.
+- Yahoo gives no bid or ask, so bid and ask are stored equal to the last price.
+- Requests are staggered two seconds apart. Each call retries up to four attempts on
+  connection errors, HTTP 429 and HTTP 5xx, because Yahoo intermittently resets connections.
+- `quote_provider` on each asset and on the history response names the quote source:
+  Indodax for USDC, XRP, PAXG and XAUT, Yahoo Finance otherwise.
+
 ### Coverage at implementation
 
 The Indodax dry run returned 90 of 90 daily candles for USDC, XRP, PAXG and XAUT,

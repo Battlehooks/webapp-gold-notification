@@ -60,7 +60,7 @@ function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boo
   const price = quote?.last ?? latest?.value;
   const updated = quote ? fmtJakarta(new Date(quote.sampled_at)) : lastSession
     ? sessionDate.format(new Date(lastSession)) : null;
-  const source = quote ? "Indodax" : provider;
+  const source = quote ? asset.quote_provider : provider;
   const href = `#/watchlist/${asset.id}`;
   const label = <>{asset.symbol}<span className="meta-text overview-asset-name">{asset.name}</span></>;
   const amount = price == null ? <span className="meta-text">Price pending</span> : formatWatchlistPrice(price, asset);

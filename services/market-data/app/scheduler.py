@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import logging
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from app import db, fetchers_crypto, fetchers_gold, watchlist_import
+from app import db, fetchers_crypto, fetchers_gold, watchlist_import, yahoo
 
 log = logging.getLogger("market-data.scheduler")
 
@@ -66,6 +66,18 @@ def start() -> BackgroundScheduler:
         scheduler.add_job(
             watchlist_import.refresh_indodax_quotes, IntervalTrigger(minutes=1), id="watchlist_indodax_quotes",
             next_run_time=datetime.now(timezone.utc),
+        )
+    if watchlist_import.provider_enabled("yahoo"):
+        scheduler.add_job(
+            yahoo.refresh_yahoo_series, CronTrigger(hour=6, minute=0, timezone="UTC"),
+            id="watchlist_yahoo_daily", next_run_time=datetime.now(timezone.utc),
+            max_instances=1, coalesce=True,
+        )
+        # Offset by a minute so the startup daily run and the first quote run never overlap.
+        scheduler.add_job(
+            yahoo.refresh_yahoo_quotes, IntervalTrigger(minutes=5), id="watchlist_yahoo_quotes",
+            next_run_time=datetime.now(timezone.utc) + timedelta(seconds=60),
+            max_instances=1, coalesce=True,
         )
     scheduler.start()
     log.info("ingestion scheduler started: crypto_fast=1min indogold=daily@02:30UTC pegadaian=daily@23:30UTC")

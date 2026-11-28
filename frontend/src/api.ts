@@ -41,6 +41,7 @@ export interface WatchlistAsset {
   currency: "IDR" | "USD";
   unit: string;
   listing_url: string;
+  quote_provider: string;
   latest: (WatchlistPoint & { provider: string; price_type: WatchlistPriceType }) | null;
   quote: WatchlistQuote | null;
 }
