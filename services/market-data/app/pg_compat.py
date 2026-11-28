@@ -112,7 +112,7 @@ class _Pool:
     """One per (url, schema) per process. Sets search_path on every new
     server connection, and creates the schema + tables once per process."""
 
-    def __init__(self, url: str, schema: str, ddl: str):
+    def __init__(self, url: str, schema: str, ddl: str | None):
         if not _SCHEMA_NAME_RE.match(schema):
             raise ValueError(f"DB_SCHEMA must be a plain lowercase identifier, got {schema!r}")
         self.schema = schema
@@ -130,7 +130,9 @@ class _Pool:
             # the SQLite code expects.
             raw.autocommit = True
             with raw.cursor() as cur:
-                if not self._ready:
+                if self._ddl is None:
+                    cur.execute("SET default_transaction_read_only TO on")
+                elif not self._ready:
                     with self._lock:
                         if not self._ready:
                             cur.execute(f"CREATE SCHEMA IF NOT EXISTS {self.schema}")
@@ -145,7 +147,7 @@ class _Pool:
         self._pool.putconn(raw, close=broken or bool(raw.closed))
 
 
-_pools: dict[tuple[str, str], _Pool] = {}
+_pools: dict[tuple[str, str, bool], _Pool] = {}
 _pools_lock = threading.Lock()
 
 
@@ -193,8 +195,8 @@ class PgConnection:
             self._raw = None
 
 
-def connect(url: str, schema: str, ddl: str, id_tables: set[str]) -> PgConnection:
-    key = (url, schema)
+def connect(url: str, schema: str, ddl: str | None, id_tables: set[str]) -> PgConnection:
+    key = (url, schema, ddl is not None)
     pool = _pools.get(key)
     if pool is None:
         with _pools_lock:

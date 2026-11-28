@@ -14,7 +14,7 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import db, scheduler, signals
+from app import db, scheduler, signals, watchlist
 from app.config import SUDDEN_MOVE_PCT, SUDDEN_MOVE_SOURCES, SUDDEN_MOVE_WINDOW_MIN
 
 logging.basicConfig(level=logging.INFO)
@@ -31,6 +31,7 @@ app = FastAPI(title="Market Data Service", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
 )
+app.include_router(watchlist.router)
 
 
 @app.get("/health")

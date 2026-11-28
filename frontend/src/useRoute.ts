@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
 
-// Tiny hash router: #/ · #/assets · #/ask · #/asset/<source> · #/agent.
 // Hash-based so the static nginx container needs no rewrite rules and the
 // browser back button works.
 export type Route =
@@ -8,6 +7,7 @@ export type Route =
   | { page: "assets" }
   | { page: "ask" }
   | { page: "asset"; source: string }
+  | { page: "watchlist"; assetId?: string }
   | { page: "agent" };
 
 function parse(hash: string): Route {
@@ -19,6 +19,8 @@ function parse(hash: string): Route {
       return { page: "ask" };
     case "agent":
       return { page: "agent" };
+    case "watchlist":
+      return { page: "watchlist", assetId: parts[1] };
     case "asset":
       if (parts[1]) return { page: "asset", source: decodeURIComponent(parts[1]) };
       return { page: "home" };

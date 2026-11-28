@@ -60,9 +60,19 @@ def _database_url() -> str:
 
 def _python_ddl(service: str) -> str:
     tree = ast.parse((SERVICES / service / "app" / "db.py").read_text(encoding="utf-8"))
+    strings = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "PG_SCHEMA" for t in node.targets):
-            return node.value.value
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if not isinstance(target, ast.Name):
+                continue
+            if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+                strings[target.id] = node.value.value
+            if target.id == "PG_SCHEMA":
+                if isinstance(node.value, ast.BinOp) and isinstance(node.value.op, ast.Add):
+                    return ast.literal_eval(node.value.left) + strings[node.value.right.id]
+                return strings["PG_SCHEMA"]
     raise SystemExit(f"PG_SCHEMA not found in services/{service}/app/db.py")
 
 

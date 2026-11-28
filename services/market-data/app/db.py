@@ -9,6 +9,25 @@ from datetime import datetime, timezone
 
 from app.config import DATABASE_URL, DB_PATH, DB_SCHEMA
 
+WATCHLIST_SCHEMA = """
+CREATE TABLE IF NOT EXISTS watchlist_observations (
+    asset_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    price_type TEXT NOT NULL,
+    session_date TEXT NOT NULL,
+    value DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY (asset_id, provider, price_type, session_date)
+);
+CREATE TABLE IF NOT EXISTS watchlist_quotes (
+    asset_id TEXT NOT NULL,
+    sampled_at TEXT NOT NULL,
+    last DOUBLE PRECISION NOT NULL,
+    bid DOUBLE PRECISION NOT NULL,
+    ask DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY (asset_id, sampled_at)
+);
+"""
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS prices (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -19,7 +38,7 @@ CREATE TABLE IF NOT EXISTS prices (
     fetched_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prices_source_time ON prices (source, fetched_at);
-"""
+""" + WATCHLIST_SCHEMA
 
 
 PG_SCHEMA = """
@@ -32,14 +51,20 @@ CREATE TABLE IF NOT EXISTS prices (
     fetched_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prices_source_time ON prices (source, fetched_at);
-"""
+""" + WATCHLIST_SCHEMA
 
 
-def connect() -> sqlite3.Connection:
+def connect(*, initialize: bool = True) -> sqlite3.Connection:
     if DATABASE_URL:
         from app import pg_compat
 
-        return pg_compat.connect(DATABASE_URL, DB_SCHEMA, PG_SCHEMA, id_tables={"prices"})
+        return pg_compat.connect(
+            DATABASE_URL, DB_SCHEMA, PG_SCHEMA if initialize else None, id_tables={"prices"}
+        )
+    if not initialize:
+        conn = sqlite3.connect(DB_PATH.resolve().as_uri() + "?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        return conn
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)

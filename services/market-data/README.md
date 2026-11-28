@@ -33,3 +33,55 @@ one data point.
 | GET | `/decomposition/{source}?days=60` | Splits a gold (`pegadaian` or `indogold`) IDR move into gold-in-USD vs rupiah, using the `usdt` source (USDT/IDR) as the USD/IDR stand-in. Windows `7d` and `30d`; `null` when history is too short. `days` is 8–120. |
 
 The `usdt` source (USDT/IDR from Indodax) is in the `fx` group. It is used by the decomposition endpoint, not by the crypto group.
+
+## Pluang watchlist
+
+`GET /watchlist/assets` lists the starter instruments and their latest available daily observation.
+`GET /watchlist/assets/{asset_id}/history?days=90` returns a single provider and price
+type per chart, with up to 365 calendar days of observations. The frontend shows
+the source, price basis and session date. Watchlist observations are stored separately
+from trading quotes, holdings, signals and alerts.
+
+When Indodax is enabled, Market Data also fetches a single batch of tickers every
+minute for USDC, XRP, PAXG and XAUT. It stores the last trade, bid and ask with the
+sample time, retains two days of minute quotes and shows the latest two hours
+in the watchlist. The 90-day chart uses the separate daily candle series.
+
+Run the following examples from the repository root using the Market Data Python
+environment. The command previews changes by default. Add `--apply` to import
+after checking coverage and confirming the configured database is the intended target.
+
+```sh
+python scripts/backfill_watchlist.py crypto-usdc --api indodax
+python scripts/backfill_watchlist.py idx-bbca --csv bbca.csv --provider "Data provider" --price-type close --sessions idx-sessions.csv
+python scripts/backfill_watchlist.py mf-bdkm --csv bdkm.csv --provider "Fund provider" --price-type nav
+```
+
+- Supply authorized CSV files with the header `session_date,value`, ISO dates,
+  and values in the catalog's native currency and unit. Use daily unadjusted closes
+  for equities, `nav` for the exact fund share class, and `midpoint` or
+  `purchase-close` for Pluang Digital Gold, as appropriate to the source.
+- Use `--sessions` with a CSV containing one `session_date` column for exact
+  exchange-session coverage. Without it, exchange and fund gap counts use a weekday
+  estimate. Use `--first-session YYYY-MM-DD` for a known start after the requested
+  window. Imports exclude the asset's current local date and preserve missing dates.
+- Set `WATCHLIST_INDODAX_ENABLED=1` only after confirming storage and public display
+  rights for the four IDR candle series. For CoinGecko indicative EURI data, set
+  `WATCHLIST_COINGECKO_ENABLED=1` and `WATCHLIST_COINGECKO_DEMO_KEY` when the Demo
+  plan covers the intended display and retention. Preview with
+  `python scripts/backfill_watchlist.py crypto-euri --api coingecko`. Enabled
+  providers refresh the last seven completed days daily at 01:15 UTC.
+- For forward-only collection, set `WATCHLIST_START_DATE=YYYY-MM-DD` to the
+  first session date to collect. Scheduled refreshes and manual imports respect
+  that date. A crypto candle for that date first becomes eligible after midnight UTC.
+- With a Compose-only SQLite database, run the script inside Market Data after copying
+  it to `/app/backfill_watchlist.py` with `docker compose cp`. Copy authorized input
+  files to the container before referencing their paths as well.
+
+### Coverage at implementation
+
+The Indodax dry run returned 90 of 90 daily candles for USDC, XRP, PAXG and XAUT,
+covering 2026-08-29 through 2026-11-26 UTC. No rows were written in that check.
+EURI, the equities and ETFs, Pluang Digital Gold, and the mutual fund await an
+authorized source or file. Before publishing prices, apply and rerun at least
+one approved series and keep its coverage report with the rollout checks.

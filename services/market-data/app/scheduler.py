@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import logging
 import traceback
+from datetime import datetime, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from app import db, fetchers_crypto, fetchers_gold
+from app import db, fetchers_crypto, fetchers_gold, watchlist_import
 
 log = logging.getLogger("market-data.scheduler")
 
@@ -55,6 +56,17 @@ def start() -> BackgroundScheduler:
     scheduler.add_job(_fetch_indogold, CronTrigger(hour=2, minute=30), id="indogold")
     # Pegadaian: a slow once-daily print, no point polling more often.
     scheduler.add_job(_fetch_pegadaian, CronTrigger(hour=23, minute=30), id="pegadaian")
+    for provider in watchlist_import.API_ASSETS:
+        if watchlist_import.provider_enabled(provider):
+            scheduler.add_job(
+                watchlist_import.refresh_api_series, CronTrigger(hour=1, minute=15, timezone="UTC"),
+                args=[provider], id=f"watchlist_{provider}", next_run_time=datetime.now(timezone.utc),
+            )
+    if watchlist_import.provider_enabled("indodax"):
+        scheduler.add_job(
+            watchlist_import.refresh_indodax_quotes, IntervalTrigger(minutes=1), id="watchlist_indodax_quotes",
+            next_run_time=datetime.now(timezone.utc),
+        )
     scheduler.start()
     log.info("ingestion scheduler started: crypto_fast=1min indogold=daily@02:30UTC pegadaian=daily@23:30UTC")
     return scheduler

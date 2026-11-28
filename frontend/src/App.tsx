@@ -14,6 +14,7 @@ import { AgentChat } from "./pages/AgentChat";
 import { AssetDetail } from "./pages/AssetDetail";
 import { Overview } from "./pages/Overview";
 import { Phone } from "./pages/Phone";
+import { Watchlist } from "./pages/Watchlist";
 import { useAsk } from "./useAsk";
 import { useIsPhone } from "./useIsPhone";
 import { useMarket } from "./useMarket";
@@ -163,8 +164,9 @@ function Dashboard({ account, saveLots, openAccount }: DashboardProps) {
   } else {
     body = (
       <div className="app">
-        <WebNav page="home" onAsk={() => setAskOpen(true)} onAlerts={() => setAlertsOpen(true)} />
-        {route.page === "asset" ? <AssetDetail source={route.source} onBack={() => go("/")} /> : <Overview />}
+        <WebNav page={route.page === "watchlist" ? "watchlist" : "home"} onAsk={() => setAskOpen(true)} onAlerts={() => setAlertsOpen(true)} />
+        {route.page === "watchlist" ? <Watchlist assetId={route.assetId} /> :
+          route.page === "asset" ? <AssetDetail source={route.source} onBack={() => go("/")} /> : <Overview />}
       </div>
     );
   }
@@ -179,7 +181,7 @@ function Dashboard({ account, saveLots, openAccount }: DashboardProps) {
   );
 }
 
-function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent"; onAsk: () => void; onAlerts: () => void }) {
+function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist"; onAsk: () => void; onAlerts: () => void }) {
   const { market, signedIn, openAccount } = useApp();
   const alertsOn = useAlerts().status === "on";
   const updated = latestRunTime(market.runs);
@@ -191,6 +193,9 @@ function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent"; onAsk: () =
       </a>
       <a href="#/" aria-current={page === "home" ? "page" : undefined}>
         Overview
+      </a>
+      <a href="#/watchlist" aria-current={page === "watchlist" ? "page" : undefined}>
+        Watchlist
       </a>
       <a href="#/agent" aria-current={page === "agent" ? "page" : undefined}>
         Agent

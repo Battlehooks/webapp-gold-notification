@@ -19,6 +19,40 @@ export interface PricePoint {
   fetched_at: string;
 }
 
+export interface WatchlistPoint {
+  session_date: string;
+  value: number;
+}
+
+export interface WatchlistQuote {
+  sampled_at: string;
+  last: number;
+  bid: number;
+  ask: number;
+}
+
+export type WatchlistPriceType = "close" | "indicative" | "nav" | "midpoint" | "purchase-close";
+
+export interface WatchlistAsset {
+  id: string;
+  symbol: string;
+  name: string;
+  category: string;
+  currency: "IDR" | "USD";
+  unit: string;
+  listing_url: string;
+  latest: (WatchlistPoint & { provider: string; price_type: WatchlistPriceType }) | null;
+  quote: WatchlistQuote | null;
+}
+
+export interface WatchlistHistory {
+  asset_id: string;
+  provider: string | null;
+  price_type: WatchlistPriceType | null;
+  points: WatchlistPoint[];
+  intraday: WatchlistQuote[];
+}
+
 export interface SignalStats {
   latest_sell_idr: number;
   pct_change_7d: number | null;
@@ -82,6 +116,10 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const marketData = {
+  watchlist: (signal: AbortSignal) =>
+    getJson<{ assets: WatchlistAsset[] }>(`${MARKET_DATA_URL}/watchlist/assets`, { signal }),
+  watchlistHistory: (id: string, signal: AbortSignal) =>
+    getJson<WatchlistHistory>(`${MARKET_DATA_URL}/watchlist/assets/${encodeURIComponent(id)}/history`, { signal }),
   sources: () => getJson<GroupsResponse>(`${MARKET_DATA_URL}/sources`),
   prices: (source: string, days = 30, maxPoints?: number) =>
     getJson<{ source: string; points: PricePoint[] }>(

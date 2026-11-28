@@ -10,18 +10,22 @@ import { groupLabel, groupShort } from "../useMarket";
 import { useChanges, usePortfolio } from "../usePortfolio";
 import { go, type Route } from "../useRoute";
 import { AssetDetail } from "./AssetDetail";
+import { Watchlist } from "./Watchlist";
 
-type Tab = "home" | "assets" | "ask";
+type Tab = "home" | "assets" | "ask" | "watchlist";
 const TABS: [Tab, string, string][] = [
   ["home", "Home", "ph-house"],
   ["assets", "Assets", "ph-list-bullets"],
+  ["watchlist", "Watchlist", "ph-star"],
   ["ask", "Ask", "ph-sparkle"],
 ];
 
 export function Phone({ route }: { route: Route }) {
   // Which tab a detail screen was opened from, for Back and the tab highlight.
   const lastTab = useRef<Tab>("home");
-  if (route.page === "home" || route.page === "assets" || route.page === "ask") lastTab.current = route.page;
+  if (route.page === "home" || route.page === "assets" || route.page === "ask" || route.page === "watchlist") {
+    lastTab.current = route.page;
+  }
   const active = lastTab.current;
 
   return (
@@ -31,6 +35,8 @@ export function Phone({ route }: { route: Route }) {
           <AssetDetail source={route.source} phone onBack={() => go(lastTab.current === "home" ? "/" : `/${lastTab.current}`)} />
         ) : route.page === "assets" ? (
           <PhoneAssets />
+        ) : route.page === "watchlist" ? (
+          <Watchlist assetId={route.assetId} />
         ) : route.page === "ask" ? (
           <>
             <span className="phone-title">
@@ -51,7 +57,7 @@ export function Phone({ route }: { route: Route }) {
             style={{ color: active === k ? "var(--color-accent)" : "var(--color-neutral-400)" }}
             aria-current={active === k ? "page" : undefined}
           >
-            <i className={`ph ${icon}`} />
+            <i className={`ph ${icon}`} aria-hidden="true" />
             {label}
           </button>
         ))}
