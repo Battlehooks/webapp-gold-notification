@@ -1,0 +1,79 @@
+name: CI
+
+# Runs on every pull request, and is reused by deploy.yml as the gate before a deploy.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  market-data:
+    name: market-data tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/market-data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/market-data/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+
+  insight:
+    name: insight compiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No test suite here; a syntax pass is the cheapest thing that catches a broken edit.
+      - run: python -m compileall -q services/insight/app
+
+  frontend:
+    name: frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  notification:
+    name: notification typecheck and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/notification
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Some lockfile entries were resolved through Tencent Cloud's internal npm mirror,
+      # which only the VPS can reach. Point them at the public registry; the integrity
+      # hashes in the lockfile still pin the exact tarballs.
+      - run: sed -i 's#http://mirrors.tencentyun.com/npm/#https://registry.npmjs.org/#g' package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  deploy-script:
+    name: deploy script syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n scripts/deploy.sh

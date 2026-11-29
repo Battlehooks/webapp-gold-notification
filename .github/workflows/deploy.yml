@@ -1,0 +1,54 @@
+name: Deploy
+
+# Merge to main -> CI -> (approval, if the "Webapp Gold VPS" environment requires one) ->
+# join the tailnet -> SSH to the VPS -> scripts/deploy.sh. See scripts/deploy.sh for what
+# runs on the server and how it rolls back.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer merge waits for the running one instead of cancelling it
+# halfway through a container swap.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: Webapp Gold VPS
+    timeout-minutes: 20
+    env:
+      # Tailscale address of the VPS (node hermes-vps); not reachable from the internet.
+      VPS_HOST: 100.104.236.79
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Join the tailnet
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Deploy ${{ github.sha }}
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          cp deploy/vps_known_hosts ~/.ssh/known_hosts
+          # The key on the server is restricted to scripts/deploy.sh; the "command" below
+          # is only the commit to deploy and arrives there as $SSH_ORIGINAL_COMMAND.
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=20 "ubuntu@$VPS_HOST" "$GITHUB_SHA"
