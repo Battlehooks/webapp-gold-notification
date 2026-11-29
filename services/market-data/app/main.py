@@ -14,7 +14,7 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import db, scheduler, signals, watchlist
+from app import db, scheduler, signals, simulation, watchlist
 from app.config import SUDDEN_MOVE_PCT, SUDDEN_MOVE_SOURCES, SUDDEN_MOVE_WINDOW_MIN
 
 logging.basicConfig(level=logging.INFO)
@@ -140,6 +140,27 @@ def decomposition(source: str, days: int = Query(60, ge=8, le=120)):
             signals.daily_closes(df, source), signals.daily_closes(df, fx)
         )
         return {"source": source, "fx_source": fx, **result}
+    finally:
+        conn.close()
+
+
+@app.get("/simulate/{source}")
+def simulate_source(
+    source: str,
+    horizon_days: int = Query(30, ge=1, le=365),
+    lookback_days: int = Query(365, ge=2, le=1825),
+    paths: int = Query(simulation.PROJECTION_PATHS, ge=200, le=5000),
+):
+    """Historical replay plus a bootstrapped forward projection for one source.
+
+    Percent-only: the caller scales by its own rupiah or quantity amount.
+    """
+    if source not in signals.SOURCE_META:
+        raise HTTPException(404, f"unknown source {source!r}")
+    conn = db.connect()
+    try:
+        df = signals.load_frame(conn, [source], days=lookback_days)
+        return simulation.simulate(df, source, horizon_days, lookback_days, paths)
     finally:
         conn.close()
 
