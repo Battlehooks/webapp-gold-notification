@@ -37,14 +37,18 @@ async function checkSuddenMove(): Promise<void> {
 
   const { source, pct } = check.move;
   const arrow = pct > 0 ? "▲" : "▼";
-  const why = await insight.whyMoved(source.toUpperCase(), pct).catch(() => null);
+  const why = config.narrationEnabled
+    ? await insight.whyMoved(source.toUpperCase(), pct).catch(() => null)
+    : null;
   let banner = `\u{1F6A8} Sudden move alert -- ${source.toUpperCase()} ${arrow} ${Math.abs(pct).toFixed(1)}% in the last ${check.window_min} min`;
   if (why) banner += `\n${why}`;
 
   // Cooldown first: a failing narration or push must not re-fire every 5 min.
   await db.setState(SUDDEN_MOVE_STATE_KEY, new Date().toISOString().slice(0, 19).replace("T", " "));
   await alerts.pushSuddenMove(source, pct, check.window_min, why);
-  await runNarration("crypto", banner).catch((err) => console.error("sudden-move narration failed", err));
+  if (config.narrationEnabled) {
+    await runNarration("crypto", banner).catch((err) => console.error("sudden-move narration failed", err));
+  }
 }
 
 function every(expr: string, name: string, job: () => Promise<void>): void {
@@ -54,14 +58,19 @@ function every(expr: string, name: string, job: () => Promise<void>): void {
 }
 
 export function start(): void {
-  every("0 */4 * * *", "crypto narration", () => runNarration("crypto"));
-  every("30 23 * * *", "gold narration", () => runNarration("gold"));
-  every("35 23 * * *", "fx narration", () => runNarration("fx"));
+  if (config.narrationEnabled) {
+    every("0 */4 * * *", "crypto narration", () => runNarration("crypto"));
+    every("30 23 * * *", "gold narration", () => runNarration("gold"));
+    every("35 23 * * *", "fx narration", () => runNarration("fx"));
+  }
   every("*/5 * * * *", "sudden-move check", checkSuddenMove);
   every("*/5 * * * *", "signal check", alerts.checkSignals);
   every("* * * * *", "holdings check", alerts.checkPositions);
+  const narration = config.narrationEnabled
+    ? "narration crypto=4h gold=daily@23:30 UTC fx=daily@23:35 UTC"
+    : "narration off (NARRATION_ENABLED=0)";
   console.log(
-    "scheduler started: narration crypto=4h gold=daily@23:30 UTC fx=daily@23:35 UTC; alerts holdings=1min signals+sudden-move=5min"
+    `scheduler started: ${narration}; alerts holdings=1min signals+sudden-move=5min`
   );
 }
 

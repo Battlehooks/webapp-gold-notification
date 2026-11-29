@@ -29,4 +29,7 @@ export const config = {
   vapidSubject: process.env.VAPID_SUBJECT || "https://github.com/Battlehooks/webapp-gold-notification",
 
   suddenMoveCooldownMin: parseInt(process.env.SUDDEN_MOVE_COOLDOWN_MIN || "60", 10),
+
+  // Off (NARRATION_ENABLED=0 or false) so staging does not spend LLM credits.
+  narrationEnabled: !["0", "false"].includes((process.env.NARRATION_ENABLED || "1").toLowerCase()),
 };

@@ -1,0 +1,87 @@
+# Staging: a second, fully isolated copy of the app on the same VPS that runs
+# production. Tailnet-only: the one published port is bound to the tailscale
+# address, and nothing is exposed on the public interface. Layered on top of
+# docker-compose.yml, never instead of it:
+#
+#   STAGING_BIND=100.x.y.z STAGING_ORIGIN=http://100.x.y.z:8080 \
+#     docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+#
+# Required env vars (compose refuses to start without them):
+#   STAGING_BIND    the VPS tailscale IP; the caddy front door binds to it on :8080
+#   STAGING_ORIGIN  the exact origin the browser uses, e.g. http://100.x.y.z:8080
+#                   (account cookies and requests are checked against it)
+#
+# Isolation guards, all deliberate -- do not remove them:
+#   - `name: webapp-gold-staging` gives this stack its own compose project, so
+#     its containers, networks, volumes and images never collide with production
+#     (project webapp-gold-notification), and `up`/`down` here cannot touch it.
+#     `-p` and COMPOSE_PROJECT_NAME override `name:` (they win over it), so the only
+#     value ever allowed for either is `webapp-gold-staging`; any other would point
+#     staging at production's project. scripts/vm-ci.sh enforces this.
+#   - Production and staging share one Postgres (DATABASE_URL in .env), so each
+#     service writes to its own *_staging schema via DB_SCHEMA below.
+#   - Web push keys are forced blank and NARRATION_ENABLED=0, so staging cannot
+#     send real push notifications or spend LLM credits.
+#   - Host ports are loopback-only (18001/18002/13000) for debugging, distinct
+#     from production's 8001/8002/3000.
+name: webapp-gold-staging
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  market-data:
+    <<: *restart
+    environment:
+      DB_SCHEMA: market_data_staging
+    ports: !override
+      - "127.0.0.1:18001:8001"
+
+  insight:
+    <<: *restart
+    environment:
+      DB_SCHEMA: insight_staging
+    ports: !override
+      - "127.0.0.1:18002:8002"
+
+  notification:
+    <<: *restart
+    environment:
+      DB_SCHEMA: notification_staging
+      ACCOUNT_TRUST_PROXY: "true"
+      ACCOUNT_ORIGIN: ${STAGING_ORIGIN:?set STAGING_ORIGIN, e.g. http://100.104.236.79:8080}
+      VAPID_PUBLIC_KEY: ""
+      VAPID_PRIVATE_KEY: ""
+      NARRATION_ENABLED: "0"
+    ports: !override
+      - "127.0.0.1:13000:3000"
+
+  frontend:
+    <<: *restart
+    build:
+      args:
+        VITE_MARKET_DATA_URL: /api/market-data
+        VITE_INSIGHT_URL: /api/insight
+        VITE_NOTIFICATION_URL: /api/notification
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    <<: *restart
+    environment:
+      SITE_ADDRESS: ":8080"
+    ports:
+      - "${STAGING_BIND:?set STAGING_BIND to the tailscale ip}:8080:8080"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data_staging:/data
+      - caddy_config_staging:/config
+    depends_on:
+      - frontend
+      - market-data
+      - insight
+      - notification
+
+volumes:
+  caddy_data_staging:
+  caddy_config_staging:

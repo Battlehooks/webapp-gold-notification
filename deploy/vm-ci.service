@@ -1,0 +1,12 @@
+[Unit]
+Description=Deploy the staging and prod checkouts from origin (vm-ci poll)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/webapp-gold-notification/scripts/vm-ci.sh poll
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
