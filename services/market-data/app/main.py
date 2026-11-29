@@ -91,7 +91,11 @@ def signal_for_source(source: str, days: int = 30):
         raise HTTPException(404, f"unknown source {source!r}")
     conn = db.connect()
     try:
-        df = signals.load_frame(conn, [source], days=days)
+        # Daily closes for the trend window; the 30d stats still use the last
+        # 30 of them (see compute_stats).
+        df = signals.load_daily_frame(
+            conn, [source], days=max(days, signals.SIGNAL_TREND_HISTORY_DAYS)
+        )
         if df.empty:
             raise HTTPException(404, f"no price history yet for {source!r}")
         stats = signals.compute_stats(df)
@@ -110,7 +114,9 @@ def signals_for_group(group: str, days: int = 30):
     conn = db.connect()
     try:
         group_sources = signals.GROUPS[group]["sources"]
-        df = signals.load_frame(conn, group_sources, days=days)
+        df = signals.load_daily_frame(
+            conn, group_sources, days=max(days, signals.SIGNAL_TREND_HISTORY_DAYS)
+        )
         if df.empty:
             return {"group": group, "sources": {}}
         return {"group": group, "sources": signals.compute_stats(df)}

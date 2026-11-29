@@ -248,6 +248,7 @@
 .phone-links a { color: var(--color-neutral-400); }
 .phone-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .stat-grid-phone { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-grid-phone > :last-child:nth-child(odd) { grid-column: span 2; }
 
 .asset-list-row {
   all: unset; cursor: pointer; box-sizing: border-box;

@@ -57,13 +57,32 @@ export interface WatchlistHistory {
 export interface SignalStats {
   latest_sell_idr: number;
   pct_change_7d: number | null;
+  pct_change_14d: number | null;
   pct_change_30d: number | null;
   min_30d: number;
   max_30d: number;
   avg_30d: number;
   volatility_daily_pct: number | null;
+  volatility_20d_pct: number | null;
   days_of_data: number;
   rsi_14: number | null;
+  /** RSI-14 now minus RSI-14 seven days ago, in points. */
+  rsi_14_delta_7d: number | null;
+  /** Direction of that RSI change: the BUY-side momentum gate. */
+  momentum: "rising" | "falling" | "flat" | null;
+  /** MACD histogram (12/26/9) as a percent of price. */
+  macd_hist_pct: number | null;
+  /** Average absolute daily move over 14 days, percent of price. */
+  atr_pct_14: number | null;
+  sma_20: number | null;
+  sma_50: number | null;
+  price_vs_sma20_pct: number | null;
+  price_vs_sma50_pct: number | null;
+  sma20_vs_sma50_pct: number | null;
+  /** 10-day change of the 50-day average, percent. */
+  sma50_slope_pct: number | null;
+  /** Price above a rising 50d average (up), below a falling one (down). */
+  trend: "up" | "down" | "flat" | null;
   pct_rank_30d: number | null;
   price_vs_avg30_pct: number | null;
   signal: "BUY" | "SELL" | "WAIT";

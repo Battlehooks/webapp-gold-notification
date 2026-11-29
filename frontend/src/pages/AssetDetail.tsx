@@ -3,7 +3,7 @@ import { useApp } from "../appContext";
 import { PriceArea } from "../components/PriceArea";
 import { SignalTag } from "../components/SignalTag";
 import { SimulatorCard } from "../components/SimulatorCard";
-import { fmtJakarta, fmtJakartaTime, fmtPctOrDash, fmtRp, fmtRpSigned, ordinal } from "../format";
+import { fmtJakarta, fmtJakartaTime, fmtPct, fmtPct1, fmtPctOrDash, fmtRp, fmtRpSigned, ordinal } from "../format";
 import { goldVsRupiahLines, lastPointTime, narrationFor, priceStr } from "../model";
 import { changeColor, SIG } from "../signal";
 import { groupLabel } from "../useMarket";
@@ -12,6 +12,18 @@ import { useDecomposition } from "../useDecomposition";
 import { useSeries } from "../useSeries";
 
 const RANGES = [7, 30, 90] as const;
+
+const MOMENTUM_LABEL: Record<string, string> = {
+  rising: "Rising",
+  falling: "Falling",
+  flat: "Flat",
+};
+
+const TREND_LABEL: Record<string, string> = {
+  up: "Up",
+  down: "Down",
+  flat: "Flat",
+};
 
 export function AssetDetail({ source, phone, onBack }: { source: string; phone?: boolean; onBack: () => void }) {
   const { market, positions, openAsk } = useApp();
@@ -71,6 +83,34 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
       label: "RSI 14",
       value: stats?.rsi_14 != null ? stats.rsi_14.toFixed(1) : "—",
       note: "",
+    },
+    {
+      label: "Momentum (7d)",
+      value: stats?.momentum ? MOMENTUM_LABEL[stats.momentum] ?? "—" : "—",
+      note:
+        stats?.rsi_14_delta_7d != null
+          ? `RSI ${stats.rsi_14_delta_7d >= 0 ? "+" : ""}${stats.rsi_14_delta_7d.toFixed(1)} pts`
+          : "",
+    },
+    {
+      label: "Trend (50d)",
+      value: stats?.trend ? TREND_LABEL[stats.trend] ?? "—" : "—",
+      note: stats?.price_vs_sma50_pct != null ? `${fmtPct1(stats.price_vs_sma50_pct)} vs 50d avg` : "",
+    },
+    {
+      label: "MACD",
+      value: stats?.macd_hist_pct != null ? fmtPct(stats.macd_hist_pct) : "—",
+      note:
+        stats?.macd_hist_pct != null
+          ? stats.macd_hist_pct >= 0
+            ? "histogram positive"
+            : "histogram negative"
+          : "",
+    },
+    {
+      label: "Volatility (14d)",
+      value: stats?.atr_pct_14 != null ? `${stats.atr_pct_14.toFixed(1)}%` : "—",
+      note: "avg daily move",
     },
   ];
   if (stats && stats.days_of_data < 7) statCards[0].note = `only ${stats.days_of_data} day(s) of data`;
