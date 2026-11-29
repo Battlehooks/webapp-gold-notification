@@ -97,6 +97,58 @@ export interface Decomposition {
   };
 }
 
+export interface SimStats {
+  samples: number;
+  min: number;
+  p10: number;
+  p25: number;
+  median: number;
+  p75: number;
+  p90: number;
+  max: number;
+  mean: number;
+  /** Share of historical windows that ended above break-even, 0-100. */
+  win_rate: number;
+}
+
+export interface SimWindow {
+  entry_date: string;
+  exit_date: string;
+  pct: number;
+}
+
+export interface SimOutcome {
+  stats: SimStats | null;
+  windows: SimWindow[];
+}
+
+export interface SimFanPoint {
+  day: number;
+  p10: number;
+  median: number;
+  p90: number;
+}
+
+/** "What if I buy / hold for N days", from market-data's simulation engine.
+ * Percentages only: the client scales them by the user's amount. */
+export interface Simulation {
+  source: string;
+  as_of: string | null;
+  horizon_days: number;
+  lookback_days: number;
+  current: { sell: number; buyback: number; fetched_at: string } | null;
+  history: { from: string | null; to: string | null; days: number };
+  buy: SimOutcome;
+  hold: SimOutcome;
+  projection: {
+    paths: number;
+    buy: SimStats | null;
+    hold: SimStats | null;
+    fan: SimFanPoint[];
+  } | null;
+  warnings: string[];
+}
+
 export interface AnalysisRun {
   group_name: string;
   created_at: string;
@@ -130,6 +182,10 @@ export const marketData = {
   groupSignals: (group: string, days = 30) =>
     getJson<GroupSignalsResponse>(`${MARKET_DATA_URL}/signals?group=${group}&days=${days}`),
   decomposition: (source: string) => getJson<Decomposition>(`${MARKET_DATA_URL}/decomposition/${source}`),
+  simulate: (source: string, horizonDays: number, lookbackDays = 365) =>
+    getJson<Simulation>(
+      `${MARKET_DATA_URL}/simulate/${source}?horizon_days=${horizonDays}&lookback_days=${lookbackDays}`
+    ),
 };
 
 export const insight = {

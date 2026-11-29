@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApp } from "../appContext";
 import { PriceArea } from "../components/PriceArea";
 import { SignalTag } from "../components/SignalTag";
+import { SimulatorCard } from "../components/SimulatorCard";
 import { fmtJakarta, fmtJakartaTime, fmtPctOrDash, fmtRp, fmtRpSigned, ordinal } from "../format";
 import { goldVsRupiahLines, lastPointTime, narrationFor, priceStr } from "../model";
 import { changeColor, SIG } from "../signal";
@@ -164,6 +165,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         </div>
         {rangeSeg}
         {chart}
+        <SimulatorCard asset={asset} phone />
         <div className="stat-grid-phone">
           {statCards.map((s) => (
             <div key={s.label} className="card" style={{ padding: "10px 12px", gap: 0 }}>
@@ -227,6 +229,8 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         </div>
         {chart}
       </div>
+
+      <SimulatorCard asset={asset} />
 
       <div className="stat-grid">
         {statCards.map((s) => (
