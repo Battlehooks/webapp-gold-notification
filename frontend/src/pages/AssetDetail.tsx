@@ -98,6 +98,16 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
       note: stats?.price_vs_sma50_pct != null ? `${fmtPct1(stats.price_vs_sma50_pct)} vs 50d avg` : "",
     },
     {
+      label: "Long-term (200d)",
+      value: stats?.long_trend ? TREND_LABEL[stats.long_trend] ?? "—" : "—",
+      note:
+        stats?.long_trend === "down"
+          ? "bear market — BUY blocked"
+          : stats?.price_vs_sma200_pct != null
+            ? `${fmtPct1(stats.price_vs_sma200_pct)} vs 200d avg`
+            : "",
+    },
+    {
       label: "MACD",
       value: stats?.macd_hist_pct != null ? fmtPct(stats.macd_hist_pct) : "—",
       note:

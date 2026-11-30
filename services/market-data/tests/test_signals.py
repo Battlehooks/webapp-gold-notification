@@ -109,6 +109,47 @@ class MomentumGateTests(unittest.TestCase):
         self.assertEqual(signals.compute_rule_signal(s)["signal"], "BUY")
 
 
+class BearMarketLockTests(unittest.TestCase):
+    """A cheap reading below a falling 200-day average is a confirmed bear
+    market, not a dip: BUY is withheld. Below a *rising* 200-day average is a
+    pullback and stays eligible."""
+
+    CHEAP = dict(pct_rank_30d=20, price_vs_avg30_pct=-3.5, rsi_14=35, rsi_14_delta_7d=0)
+
+    def test_below_falling_200d_withholds_buy(self):
+        result = signals.compute_rule_signal({**_stats(**self.CHEAP), "long_trend": "down"})
+        self.assertEqual(result["signal"], "WAIT")
+        self.assertTrue(any("200-day average" in r for r in result["signal_reasons"]))
+
+    def test_below_rising_200d_allows_buy(self):
+        result = signals.compute_rule_signal(
+            {**_stats(**self.CHEAP), "trend": "down", "long_trend": "up"}
+        )
+        self.assertEqual(result["signal"], "BUY")
+        self.assertTrue(any("pullback" in r for r in result["signal_reasons"]))
+
+    def test_unknown_long_term_trend_does_not_block(self):
+        result = signals.compute_rule_signal(_stats(**self.CHEAP))
+        self.assertEqual(result["signal"], "BUY")
+
+    def test_flat_long_term_trend_does_not_block(self):
+        result = signals.compute_rule_signal({**_stats(**self.CHEAP), "long_trend": "flat"})
+        self.assertEqual(result["signal"], "BUY")
+
+    def test_bear_market_and_falling_momentum_both_reported(self):
+        result = signals.compute_rule_signal(
+            {**_stats(**self.CHEAP), "rsi_14_delta_7d": -8, "long_trend": "down"}
+        )
+        self.assertEqual(result["signal"], "WAIT")
+        reasons = result["signal_reasons"]
+        self.assertTrue(any("momentum is still falling" in r for r in reasons))
+        self.assertTrue(any("200-day average" in r for r in reasons))
+
+    def test_sell_is_unaffected_by_bear_regime(self):
+        s = _stats(pct_rank_30d=80, price_vs_avg30_pct=3.0, rsi_14=75, long_trend="down")
+        self.assertEqual(signals.compute_rule_signal(s)["signal"], "SELL")
+
+
 class ComputeStatsTests(unittest.TestCase):
     """In-memory frame through compute_stats: checks the per-source band is
     applied via the groupby key, with identical price data for both sources."""
@@ -206,11 +247,35 @@ class FeatureStatsTests(unittest.TestCase):
             "price_vs_sma50_pct",
             "sma50_slope_pct",
             "trend",
+            "sma_200",
+            "price_vs_sma200_pct",
+            "sma200_slope_pct",
+            "long_trend",
             "macd_hist_pct",
             "atr_pct_14",
         ):
             with self.subTest(field=field):
                 self.assertIsNone(s[field])
+
+    def test_long_term_regime_follows_the_200d_average(self):
+        rising = signals.compute_stats(self._frame([100 + i for i in range(260)]))["btc"]
+        self.assertEqual(rising["long_trend"], "up")
+        self.assertIsNotNone(rising["sma_200"])
+        self.assertGreater(rising["price_vs_sma200_pct"], 0)
+        self.assertGreater(rising["sma200_slope_pct"], 0)
+
+        falling = signals.compute_stats(self._frame([400 - i for i in range(260)]))["btc"]
+        self.assertEqual(falling["long_trend"], "down")
+        self.assertLess(falling["price_vs_sma200_pct"], 0)
+        self.assertLess(falling["sma200_slope_pct"], 0)
+
+    def test_200d_needs_full_history_and_the_slope_window(self):
+        # 219 closes is enough for a 200-day mean but not for a 20-day slope of
+        # that mean, so the regime stays unknown rather than guessed.
+        s = signals.compute_stats(self._frame([100 + i for i in range(219)]))["btc"]
+        self.assertIsNotNone(s["sma_200"])
+        self.assertIsNone(s["sma200_slope_pct"])
+        self.assertIsNone(s["long_trend"])
 
     def test_trend_context_appears_in_reasons_without_voting(self):
         cheap = dict(

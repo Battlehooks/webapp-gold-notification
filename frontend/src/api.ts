@@ -83,6 +83,12 @@ export interface SignalStats {
   sma50_slope_pct: number | null;
   /** Price above a rising 50d average (up), below a falling one (down). */
   trend: "up" | "down" | "flat" | null;
+  sma_200: number | null;
+  price_vs_sma200_pct: number | null;
+  /** 20-day change of the 200-day average, percent. */
+  sma200_slope_pct: number | null;
+  /** Long-term regime; "down" withholds BUY (confirmed bear market). */
+  long_trend: "up" | "down" | "flat" | null;
   pct_rank_30d: number | null;
   price_vs_avg30_pct: number | null;
   signal: "BUY" | "SELL" | "WAIT";

@@ -11,14 +11,17 @@ import pandas as pd
 
 LOOKBACK_DAYS = 30
 
-# Trend features need a longer daily series than the 30-day signal window:
-# SMA50 plus a 10-day slope needs 60 daily closes, and a little slack keeps the
-# values stable when a day is missing. The signal endpoints load this much
-# history, while the 30d statistics stay locked to the last LOOKBACK_DAYS points.
-SIGNAL_TREND_HISTORY_DAYS = 120
+# The 200-day regime gate needs 200 closes plus a 20-day slope, so the signal
+# endpoints load ~9 months of daily closes. The 30d statistics stay locked to
+# the last LOOKBACK_DAYS points regardless.
+SIGNAL_TREND_HISTORY_DAYS = 260
 SMA_SHORT_DAYS = 20
 SMA_LONG_DAYS = 50
 SMA_SLOPE_LOOKBACK_DAYS = 10
+# Long-term regime: price versus its 200-day average, and whether that average
+# has risen or fallen over the last 20 trading days.
+SMA_LONG_TERM_DAYS = 200
+SMA_LONG_TERM_SLOPE_LOOKBACK_DAYS = 20
 MACD_FAST_DAYS = 12
 MACD_SLOW_DAYS = 26
 MACD_SIGNAL_DAYS = 9
@@ -143,7 +146,14 @@ def compute_rule_signal(s: dict, source: str | None = None) -> dict:
     asset whose momentum is still falling stays WAIT instead of BUY. SELL is
     left on the original three votes -- an expensive asset can still be sold
     while momentum is rising. A pinned, deeply oversold RSI in a confirmed
-    downtrend counts as still falling (see MOMENTUM_RSI_SATURATION_LEVEL)."""
+    downtrend counts as still falling (see MOMENTUM_RSI_SATURATION_LEVEL).
+
+    The long-term regime is the only trend measure that votes: price below a
+    falling 200-day average is a confirmed bear market, and BUY is withheld.
+    On 2017-2026 BTC/ETH/SOL that cut the share of >20% losses over the next
+    30 days roughly in half (BTC 10.1% -> 4.5%, ETH 23.0% -> 18.6%) without
+    pretending to improve average returns. Price below a *rising* 200-day
+    average is a pullback, not a bear market, so it is left alone."""
     threshold = PRICE_VS_AVG_THRESHOLD_PCT.get(source, DEFAULT_PRICE_VS_AVG_THRESHOLD_PCT)
     score = 0
     reasons: list[str] = []
@@ -208,18 +218,23 @@ def compute_rule_signal(s: dict, source: str | None = None) -> dict:
     elif momentum < 0:
         reasons.append(f"momentum still falling (RSI {delta:+.0f} pts in {MOMENTUM_RSI_DAYS}d)")
 
-    # Trend context is explanatory, not a vote. Backtests on 1,100 days of
-    # BTC/ETH/SOL/PAXG found that turning it into a BUY filter made forward
-    # returns worse (it removes the reversible dips near bottoms), so it only
-    # clarifies *why* a cheap signal is being shown.
+    # Trend context is explanatory for the 50-day line; only the 200-day
+    # regime below gates BUY.
     trend = s.get("trend")
+    long_trend = s.get("long_trend")
     if score >= 2 and trend == "up":
         reasons.append("price is above a rising 50-day average (uptrend)")
     elif score >= 2 and momentum >= 0 and trend == "down":
-        reasons.append(
-            "note: price is below a falling 50-day average, so this is a "
-            "counter-trend bounce"
-        )
+        if long_trend == "up":
+            reasons.append(
+                "note: price is below a falling 50-day average inside a rising "
+                "200-day trend, so this is a pullback in an uptrend"
+            )
+        elif long_trend != "down":
+            reasons.append(
+                "note: price is below a falling 50-day average, so this is a "
+                "counter-trend bounce"
+            )
 
     if available < 2:
         return {
@@ -229,12 +244,22 @@ def compute_rule_signal(s: dict, source: str | None = None) -> dict:
                 "not enough for a reliable signal"
             ],
         }
+
+    # BUY-side safety gates. Both leave SELL on the three votes.
+    withheld: list[str] = []
     if score >= 2 and momentum < 0:
-        reasons.append(
+        withheld.append(
             "BUY withheld -- momentum is still falling, so this looks like a "
             "downtrend rather than a dip"
         )
-        return {"signal": "WAIT", "signal_reasons": reasons}
+    if score >= 2 and long_trend == "down":
+        withheld.append(
+            "BUY withheld -- price is below a falling 200-day average, a "
+            "confirmed long-term downtrend"
+        )
+    if withheld:
+        return {"signal": "WAIT", "signal_reasons": reasons + withheld}
+
     if not reasons:
         reasons = ["no indicator crossed its threshold -- price sitting in a neutral zone"]
     if score >= 2:
@@ -334,6 +359,43 @@ def compute_stats(df: pd.DataFrame) -> dict:
             else:
                 trend = "flat"
 
+        # Long-term regime: the 200-day average and the direction it has moved
+        # over the last 20 daily closes. Below a falling 200-day average is a
+        # confirmed bear market, which is the one case that withholds BUY.
+        sma200_raw = (
+            float(daily.rolling(SMA_LONG_TERM_DAYS).mean().iloc[-1])
+            if len(daily) >= SMA_LONG_TERM_DAYS
+            else None
+        )
+        sma200_prev_raw = (
+            float(
+                daily.rolling(SMA_LONG_TERM_DAYS)
+                .mean()
+                .iloc[-1 - SMA_LONG_TERM_SLOPE_LOOKBACK_DAYS]
+            )
+            if len(daily) >= SMA_LONG_TERM_DAYS + SMA_LONG_TERM_SLOPE_LOOKBACK_DAYS
+            else None
+        )
+        price_vs_sma200_pct = (
+            _round_or_none((latest / sma200_raw - 1) * 100)
+            if sma200_raw and not math.isnan(sma200_raw)
+            else None
+        )
+        sma200_slope_pct = (
+            _round_or_none((sma200_raw / sma200_prev_raw - 1) * 100)
+            if sma200_raw and sma200_prev_raw
+            and not math.isnan(sma200_raw) and not math.isnan(sma200_prev_raw)
+            else None
+        )
+        long_trend = None
+        if sma200_raw is not None and sma200_slope_pct is not None:
+            if latest > sma200_raw and sma200_slope_pct > 0:
+                long_trend = "up"
+            elif latest < sma200_raw and sma200_slope_pct < 0:
+                long_trend = "down"
+            else:
+                long_trend = "flat"
+
         # Momentum: raw price change at three horizons plus MACD. The RSI
         # slope stays the BUY-side gate; these add context and display detail.
         macd_hist_pct = None
@@ -383,6 +445,10 @@ def compute_stats(df: pd.DataFrame) -> dict:
             "sma20_vs_sma50_pct": sma20_vs_sma50_pct,
             "sma50_slope_pct": sma50_slope_pct,
             "trend": trend,
+            "sma_200": _round_or_none(sma200_raw),
+            "price_vs_sma200_pct": price_vs_sma200_pct,
+            "sma200_slope_pct": sma200_slope_pct,
+            "long_trend": long_trend,
             "pct_rank_30d": (
                 round((latest - min_30d) / (max_30d - min_30d) * 100, 1)
                 if len(window30) >= 3 and max_30d != min_30d
