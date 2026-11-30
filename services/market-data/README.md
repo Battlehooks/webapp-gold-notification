@@ -35,6 +35,25 @@ one data point.
 
 The `usdt` source (USDT/IDR from Indodax) is in the `fx` group. It is used by the decomposition endpoint, not by the crypto group.
 
+## Signal rule and history
+
+The signal is three mean-reversion votes (30-day percentile, price vs 30-day average,
+RSI-14) with two BUY-side gates: 7-day RSI momentum, and the long-term regime. The
+regime gate withholds BUY when price is below a falling 200-day average; price below a
+*rising* 200-day average is treated as a pullback and left alone. SELL is never gated.
+
+Because the 200-day average needs 200 closes plus a 20-day slope, `/signals` and
+`/signals/{source}` load `SIGNAL_TREND_HISTORY_DAYS` (260) daily closes. The 30-day
+statistics stay pinned to the last 30. The extra fields are `sma_200`,
+`price_vs_sma200_pct`, `sma200_slope_pct` and `long_trend`.
+
+`scripts/seed_signal_history.py` backfills daily closes for this window from Indodax
+(btc/eth/sol/usdt) and Pegadaian's chart API (pegadaian). It is a dry run unless
+`--apply` is passed, skips days already stored, and `--refresh-live` inserts one
+current tick per source afterwards, because `previous_price()` orders by `id`.
+
+Evidence, open items and the retro: [docs/signal-research.md](../../docs/signal-research.md).
+
 ## Pluang watchlist
 
 `GET /watchlist/assets` lists the starter instruments and their latest available daily observation.

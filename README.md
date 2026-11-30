@@ -11,6 +11,9 @@ instead of Telegram. The two apps are independent: separate databases, separate 
 the only thing the web app takes from the bot is its price history (see "Moving to
 Postgres").
 
+> The BUY/SELL/WAIT rule, the backtest evidence behind it, and the retro live in
+> [docs/signal-research.md](docs/signal-research.md).
+
 ## Why split it this way (the defense pitch)
 
 The three backend services aren't an arbitrary split — each one has a genuinely
