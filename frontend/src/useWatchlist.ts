@@ -1,7 +1,25 @@
 import { useEffect, useState } from "react";
-import { marketData, type WatchlistAsset } from "./api";
+import { marketData, type WatchlistAsset, type WatchlistQuote } from "./api";
 
 export const watchlistRefreshMs = 60_000;
+const dayMs = 86_400_000;
+const quoteMaxAgeMs = 15 * watchlistRefreshMs;
+
+export function hasFreshWatchlistQuote(quote: WatchlistQuote | null | undefined) {
+  return !!quote && Date.parse(quote.sampled_at) >= Date.now() - quoteMaxAgeMs;
+}
+
+export function hasFreshWatchlistClose(session: string | undefined, category: string) {
+  const maxAgeDays = category === "crypto" ? 3 : 6;
+  return !!session && Date.parse(session) >= Date.now() - maxAgeDays * dayMs;
+}
+
+export function watchlistPrices(asset: WatchlistAsset) {
+  return {
+    quote: hasFreshWatchlistQuote(asset.quote) ? asset.quote : null,
+    latest: hasFreshWatchlistClose(asset.latest?.session_date, asset.category) ? asset.latest : null,
+  };
+}
 
 export function useWatchlist() {
   const [assets, setAssets] = useState<WatchlistAsset[]>();

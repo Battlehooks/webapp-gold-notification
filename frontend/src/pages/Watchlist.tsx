@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory, type WatchlistPriceType } from "../api";
-import { formatWatchlistPrice as formatPrice, useWatchlist, watchlistRefreshMs } from "../useWatchlist";
+import {
+  formatWatchlistPrice as formatPrice,
+  hasFreshWatchlistClose,
+  hasFreshWatchlistQuote,
+  useWatchlist,
+  watchlistPrices,
+  watchlistRefreshMs,
+} from "../useWatchlist";
 import "./Watchlist.css";
 
 const savedKey = "pluang-watchlist-favorites";
@@ -110,27 +117,30 @@ export function Watchlist({ assetId }: { assetId?: string }) {
           </div>
           {filtered?.length ? (
             <ul className="card watchlist-list">
-              {filtered.map((asset) => (
-                <li key={asset.id}>
-                  <a href={detailPath(asset)} className="watchlist-row">
-                    <span className="watchlist-name">
-                      <strong>{asset.symbol}</strong>
-                      <span>{asset.name}</span>
-                      <span className="watchlist-meta">{categories[asset.category]}</span>
-                    </span>
-                    <span className="watchlist-quote">
-                      {asset.quote ? <>
-                        <strong>{formatPrice(asset.quote.last, asset)}</strong>
-                        <span className="watchlist-meta">{asset.quote_provider} · {formatQuoteDate(asset.quote.sampled_at)} WIB</span>
-                      </> : asset.latest ? <>
-                        <strong>{formatPrice(asset.latest.value, asset)}</strong>
-                        <span className="watchlist-meta">{asset.latest.provider} · {formatDate(asset.latest.session_date)}</span>
-                      </> : <span className="watchlist-meta">History pending</span>}
-                    </span>
-                  </a>
-                  <Star asset={asset} favorite={favorites.includes(asset.id)} toggle={() => toggleFavorite(asset.id)} />
-                </li>
-              ))}
+              {filtered.map((asset) => {
+                const { quote, latest } = watchlistPrices(asset);
+                return (
+                  <li key={asset.id}>
+                    <a href={detailPath(asset)} className="watchlist-row">
+                      <span className="watchlist-name">
+                        <strong>{asset.symbol}</strong>
+                        <span>{asset.name}</span>
+                        <span className="watchlist-meta">{categories[asset.category]}</span>
+                      </span>
+                      <span className="watchlist-quote">
+                        {quote ? <>
+                          <strong>{formatPrice(quote.last, asset)}</strong>
+                          <span className="watchlist-meta">{asset.quote_provider} · {formatQuoteDate(quote.sampled_at)} WIB</span>
+                        </> : latest ? <>
+                          <strong>{formatPrice(latest.value, asset)}</strong>
+                          <span className="watchlist-meta">{latest.provider} · {formatDate(latest.session_date)}</span>
+                        </> : <span className="watchlist-meta">Price unavailable</span>}
+                      </span>
+                    </a>
+                    <Star asset={asset} favorite={favorites.includes(asset.id)} toggle={() => toggleFavorite(asset.id)} />
+                  </li>
+                );
+              })}
             </ul>
           ) : <p role="status">{onlyFavorites && !favorites.length ? "Star an asset to save it here." : "No matching assets."}</p>}
         </>
@@ -163,10 +173,11 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
     };
   }, [asset.id, attempt]);
 
-  const last = history?.points.at(-1);
-  const quote = asset.quote;
-  const hasIntraday = !!history?.intraday?.length;
-  const showIntraday = hasIntraday && range !== "daily";
+  const latestPoint = history?.points.at(-1);
+  const last = hasFreshWatchlistClose(latestPoint?.session_date, asset.category) ? latestPoint : undefined;
+  const { quote } = watchlistPrices(asset);
+  const hasIntraday = hasFreshWatchlistQuote(history?.intraday?.at(-1));
+  const showIntraday = hasIntraday && (range !== "daily" || !last);
   return (
     <>
       <a className="watchlist-back" href="#/watchlist">← Watchlist</a>
@@ -186,7 +197,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
               setAttempt((value) => value + 1);
             }}>Retry</button>
           </div>
-        ) : !history ? <p role="status">Loading price history…</p> : quote || last ? (
+        ) : !history ? <p role="status">Loading price history…</p> : quote || last || hasIntraday ? (
           <>
             {quote ? (
               <>
@@ -203,9 +214,9 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
                 <p className="watchlist-meta">As of {formatDate(last.session_date)}</p>
               </>
             )}
-            {quote && <div className="watchlist-ranges" aria-label="Chart range" role="group">
+            {hasIntraday && last && <div className="watchlist-ranges" aria-label="Chart range" role="group">
               <button type="button" className="btn btn-secondary" aria-pressed={showIntraday}
-                onClick={() => setRange("intraday")} disabled={!hasIntraday}>2 hours</button>
+                onClick={() => setRange("intraday")}>2 hours</button>
               <button type="button" className="btn btn-secondary" aria-pressed={!showIntraday}
                 onClick={() => setRange("daily")}>90 days</button>
             </div>}
@@ -218,9 +229,9 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
                 <PriceHistory asset={asset} points={history.points.map((point) =>
                   ({ stamp: point.session_date, value: point.value }))} />
               </>
-            ) : <p className="watchlist-meta">Daily history pending</p>}
+            ) : <p className="watchlist-meta">Price history unavailable</p>}
           </>
-        ) : <p>{history.provider ? "No observations in the last 90 days." : "History pending"}</p>}
+        ) : <p>Recent price data unavailable.</p>}
       </section>
       <a className="watchlist-pluang" href={asset.listing_url} target="_blank" rel="noreferrer">View listing on Pluang ↗</a>
     </>

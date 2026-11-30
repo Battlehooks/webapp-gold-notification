@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory } from "../api";
 import { fmtJakarta, fmtPctOrDash } from "../format";
 import { changeColor } from "../signal";
-import { formatWatchlistPrice, useWatchlist } from "../useWatchlist";
+import { formatWatchlistPrice, useWatchlist, watchlistPrices } from "../useWatchlist";
 import { Sparkline } from "./Sparkline";
 
 const sessionDate = new Intl.DateTimeFormat("en-GB", {
@@ -10,7 +10,7 @@ const sessionDate = new Intl.DateTimeFormat("en-GB", {
 });
 const dayMs = 86_400_000;
 
-export function WatchlistAssetRows({ phone = false }: { phone?: boolean }) {
+export function WatchlistAssetRows({ phone = false, showSignal = false }: { phone?: boolean; showSignal?: boolean }) {
   const { assets, error, retry } = useWatchlist();
   const state = error ? (
     <div className="overview-assets-status" role="alert">
@@ -22,15 +22,15 @@ export function WatchlistAssetRows({ phone = false }: { phone?: boolean }) {
 
   return (
     <>
-      {state && (phone ? state : <tr><td colSpan={6}>{state}</td></tr>)}
-      {assets?.map((asset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} />)}
+      {state && (phone ? state : <tr><td colSpan={showSignal ? 6 : 5}>{state}</td></tr>)}
+      {assets?.map((asset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} showSignal={showSignal} />)}
     </>
   );
 }
 
-function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boolean }) {
+function WatchlistAssetRow({ asset, phone, showSignal }: { asset: WatchlistAsset; phone: boolean; showSignal: boolean }) {
   const [history, setHistory] = useState<WatchlistHistory>();
-  const { latest, quote } = asset;
+  const { latest, quote } = watchlistPrices(asset);
   const lastSession = latest?.session_date;
   const lastValue = latest?.value;
   const provider = latest?.provider;
@@ -55,7 +55,7 @@ function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boo
     const date = Date.parse(point.session_date);
     return date <= comparisonDay && comparisonDay - date <= maxGap;
   });
-  const d7 = last && base && base.value > 0 && Date.now() - lastDay <= (3 * dayMs + maxGap)
+  const d7 = last && base && base.value > 0
     ? (last.value / base.value - 1) * 100 : undefined;
   const price = quote?.last ?? latest?.value;
   const updated = quote ? fmtJakarta(new Date(quote.sampled_at)) : lastSession
@@ -63,9 +63,9 @@ function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boo
   const source = quote ? asset.quote_provider : provider;
   const href = `#/watchlist/${asset.id}`;
   const label = <>{asset.symbol}<span className="meta-text overview-asset-name">{asset.name}</span></>;
-  const amount = price == null ? <span className="meta-text">Price pending</span> : formatWatchlistPrice(price, asset);
-  const trend = points && points.length > 1 ? <Sparkline values={points.map((p) => p.value)} /> : "—";
-  const change = <span style={{ color: changeColor(d7) }}>{fmtPctOrDash(d7)}</span>;
+  const amount = price == null ? <span className="meta-text">Price unavailable</span> : formatWatchlistPrice(price, asset);
+  const trend = points && points.length > 1 && <Sparkline values={points.map((p) => p.value)} />;
+  const change = d7 != null && <span style={{ color: changeColor(d7) }}>{fmtPctOrDash(d7)}</span>;
 
   if (phone) {
     return (
@@ -75,10 +75,10 @@ function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boo
           <span className="asset-list-price">{amount}</span>
           {updated && <span className="meta-text">{source} · {updated}</span>}
         </span>
-        <span className="overview-watchlist-metrics">
-          <span>{change} <span className="meta-text">7d</span></span>
-          <span>{trend} <span className="meta-text">30d</span></span>
-        </span>
+        {(change || trend) && <span className="overview-watchlist-metrics">
+          {change && <span>{change} <span className="meta-text">7d</span></span>}
+          {trend && <span>{trend} <span className="meta-text">30d</span></span>}
+        </span>}
       </a>
     );
   }
@@ -89,8 +89,8 @@ function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boo
       <td className="num">{amount}</td>
       <td className="num">{change}</td>
       <td>{trend}</td>
-      <td className="meta-text"><span aria-label="Signal unavailable">—</span></td>
-      <td className="meta-text">{updated ? <>{updated}<br />{source}</> : "—"}</td>
+      {showSignal && <td />}
+      <td className="meta-text">{updated && <>{updated}<br />{source}</>}</td>
     </tr>
   );
 }
