@@ -432,6 +432,7 @@ def build_evidence(summary: dict) -> dict:
                         "tail_loss_rate",
                         "edge_mean_pct",
                         "edge_up_rate_pp",
+                        "mean_ci",
                     )
                 }
                 for label, stats in (hblock.get("gated") or {}).items()

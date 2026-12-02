@@ -19,6 +19,10 @@
           "edge_up_rate_pp": -7.9,
           "episodes": 81,
           "mean": -1.06,
+          "mean_ci": [
+            -4.38,
+            3.01
+          ],
           "median": -1.82,
           "tail_loss_rate": 2.6,
           "up_rate": 44.9
@@ -29,6 +33,10 @@
           "edge_up_rate_pp": -0.5,
           "episodes": 114,
           "mean": 7.56,
+          "mean_ci": [
+            1.9,
+            15.3
+          ],
           "median": 1.04,
           "tail_loss_rate": 5.7,
           "up_rate": 52.3
@@ -39,6 +47,10 @@
           "edge_up_rate_pp": 1.2,
           "episodes": 193,
           "mean": 2.73,
+          "mean_ci": [
+            -1.06,
+            5.95
+          ],
           "median": 1.0,
           "tail_loss_rate": 11.8,
           "up_rate": 54.0
@@ -64,6 +76,10 @@
           "edge_up_rate_pp": -17.2,
           "episodes": 85,
           "mean": -4.31,
+          "mean_ci": [
+            -8.85,
+            3.1
+          ],
           "median": -5.91,
           "tail_loss_rate": 21.8,
           "up_rate": 33.2
@@ -74,6 +90,10 @@
           "edge_up_rate_pp": 4.9,
           "episodes": 121,
           "mean": 6.79,
+          "mean_ci": [
+            2.16,
+            13.43
+          ],
           "median": 2.27,
           "tail_loss_rate": 10.0,
           "up_rate": 55.3
@@ -84,6 +104,10 @@
           "edge_up_rate_pp": -0.8,
           "episodes": 206,
           "mean": 2.42,
+          "mean_ci": [
+            -2.51,
+            7.84
+          ],
           "median": -0.32,
           "tail_loss_rate": 19.1,
           "up_rate": 49.6
@@ -109,6 +133,7 @@
           "edge_up_rate_pp": 0.0,
           "episodes": 1,
           "mean": -10.48,
+          "mean_ci": null,
           "median": -10.48,
           "tail_loss_rate": 0.0,
           "up_rate": 0.0
@@ -119,6 +144,10 @@
           "edge_up_rate_pp": 0.0,
           "episodes": 1,
           "mean": -7.14,
+          "mean_ci": [
+            -7.17,
+            -6.2
+          ],
           "median": -7.05,
           "tail_loss_rate": 0.0,
           "up_rate": 0.0
@@ -144,6 +173,10 @@
           "edge_up_rate_pp": -11.9,
           "episodes": 43,
           "mean": -4.64,
+          "mean_ci": [
+            -12.15,
+            10.09
+          ],
           "median": -9.01,
           "tail_loss_rate": 31.3,
           "up_rate": 37.4
@@ -154,6 +187,10 @@
           "edge_up_rate_pp": -0.6,
           "episodes": 69,
           "mean": 7.52,
+          "mean_ci": [
+            -1.64,
+            22.09
+          ],
           "median": -1.19,
           "tail_loss_rate": 19.6,
           "up_rate": 48.7
@@ -164,6 +201,10 @@
           "edge_up_rate_pp": 1.8,
           "episodes": 112,
           "mean": 4.74,
+          "mean_ci": [
+            -1.05,
+            12.43
+          ],
           "median": 0.58,
           "tail_loss_rate": 13.8,
           "up_rate": 51.1

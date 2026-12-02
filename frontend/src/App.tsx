@@ -14,6 +14,7 @@ import { AgentChat } from "./pages/AgentChat";
 import { AssetDetail } from "./pages/AssetDetail";
 import { Overview } from "./pages/Overview";
 import { Phone } from "./pages/Phone";
+import { TrackRecord } from "./pages/TrackRecord";
 import { Watchlist } from "./pages/Watchlist";
 import { useAsk } from "./useAsk";
 import { useIsPhone } from "./useIsPhone";
@@ -164,9 +165,14 @@ function Dashboard({ account, saveLots, openAccount }: DashboardProps) {
   } else {
     body = (
       <div className="app">
-        <WebNav page={route.page === "watchlist" ? "watchlist" : "home"} onAsk={() => setAskOpen(true)} onAlerts={() => setAlertsOpen(true)} />
+        <WebNav
+          page={route.page === "watchlist" || route.page === "track-record" ? route.page : "home"}
+          onAsk={() => setAskOpen(true)}
+          onAlerts={() => setAlertsOpen(true)}
+        />
         {route.page === "watchlist" ? <Watchlist assetId={route.assetId} /> :
-          route.page === "asset" ? <AssetDetail source={route.source} onBack={() => go("/")} /> : <Overview />}
+          route.page === "asset" ? <AssetDetail source={route.source} onBack={() => go("/")} /> :
+          route.page === "track-record" ? <TrackRecord source={route.source} /> : <Overview />}
       </div>
     );
   }
@@ -181,7 +187,7 @@ function Dashboard({ account, saveLots, openAccount }: DashboardProps) {
   );
 }
 
-function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist"; onAsk: () => void; onAlerts: () => void }) {
+function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist" | "track-record"; onAsk: () => void; onAlerts: () => void }) {
   const { market, signedIn, openAccount } = useApp();
   const alertsOn = useAlerts().status === "on";
   const updated = latestRunTime(market.runs);
@@ -196,6 +202,9 @@ function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist
       </a>
       <a href="#/watchlist" aria-current={page === "watchlist" ? "page" : undefined}>
         Watchlist
+      </a>
+      <a href="#/track-record" aria-current={page === "track-record" ? "page" : undefined}>
+        Track record
       </a>
       <a href="#/agent" aria-current={page === "agent" ? "page" : undefined}>
         Agent

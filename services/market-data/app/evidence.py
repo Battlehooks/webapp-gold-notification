@@ -85,12 +85,16 @@ def record_daily_signals(conn, today: date | None = None) -> int:
     return recorded
 
 
-def _daily_buybacks(conn, source: str, since: str) -> dict[str, float]:
-    daily: dict[str, float] = {}
-    for row in db.buybacks_since(conn, source, since):
+def _daily_prices(conn, source: str, since: str) -> tuple[dict[str, float], dict[str, float]]:
+    """Last sell and last buyback per calendar day, the same close convention
+    as signals.load_daily_frame. Sell is the entry side, buyback the exit."""
+    sells: dict[str, float] = {}
+    buybacks: dict[str, float] = {}
+    for row in db.prices_since(conn, source, since):
         day = str(row["fetched_at"])[:10]
-        daily[day] = float(row["buyback"])
-    return daily
+        sells[day] = float(row["sell"])
+        buybacks[day] = float(row["buyback"])
+    return sells, buybacks
 
 
 def _exit_day(days: list[str], target: date) -> str | None:
@@ -114,18 +118,56 @@ def _forward(values, block: int) -> dict | None:
     }
 
 
-def forward_record(
-    conn,
-    source: str,
-    signal: str | None = None,
-    horizon: int = HORIZON_DAYS,
-    cost_bps: float = COST_BPS,
+def _scored(
+    conn, source: str, horizon: int = HORIZON_DAYS, cost_bps: float = COST_BPS
 ) -> dict:
-    """Score recorded signals against prices dated after the decision. The
-    baseline is every day in the same window, not every signal day, so a
-    persistent label cannot look good just by being common."""
+    """Score one source's recorded signals and its every-day baseline. Done
+    once per source; forward_record and overview both read from it.
+
+    Both sides use the backtest convention: enter at the sell price, exit at
+    the buyback `horizon` days later. The baseline is every day in the same
+    window, not every signal day, so a persistent label cannot look good just
+    by being common."""
+    rows = db.signal_history(conn, source)
+    scored = {"since": None, "recorded": [], "baseline": [], "baseline_stats": None}
+    if not rows:
+        return scored
+    scored["since"] = rows[0]["as_of"]
+
+    sells, buybacks = _daily_prices(conn, source, rows[0]["as_of"])
+    days = sorted(buybacks)
+    if len(days) < 2:
+        return scored
+
+    cost = cost_bps / 10_000.0
+    for row in rows:
+        target = date.fromisoformat(row["as_of"]) + timedelta(days=horizon)
+        exit_day = _exit_day(days, target)
+        if exit_day is None:
+            continue
+        entry = float(row["close"]) * (1.0 + cost)
+        if entry <= 0:
+            continue
+        exit_price = buybacks[exit_day] * (1.0 - cost)
+        scored["recorded"].append((row["signal"], (exit_price / entry - 1.0) * 100.0))
+
+    for day in days:
+        target = date.fromisoformat(day) + timedelta(days=horizon)
+        exit_day = _exit_day(days, target)
+        if exit_day is None:
+            continue
+        entry = sells[day] * (1.0 + cost)
+        if entry <= 0:
+            continue
+        exit_price = buybacks[exit_day] * (1.0 - cost)
+        scored["baseline"].append((exit_price / entry - 1.0) * 100.0)
+    scored["baseline_stats"] = _forward(scored["baseline"], horizon)
+    return scored
+
+
+def _summarize(scored: dict, signal: str | None, horizon: int) -> dict:
     empty = {
-        "since": None,
+        "since": scored["since"],
         "horizon_days": horizon,
         "samples": 0,
         "up_rate": None,
@@ -135,54 +177,32 @@ def forward_record(
         "sufficient": False,
         "needed": MIN_FORWARD_SAMPLES,
     }
-    rows = db.signal_history(conn, source)
-    if not rows:
-        return empty
-    empty["since"] = rows[0]["as_of"]
-
-    daily = _daily_buybacks(conn, source, rows[0]["as_of"])
-    days = sorted(daily)
-    if len(days) < 2:
-        return empty
-
-    cost = cost_bps / 10_000.0
-    recorded = []
-    for row in rows:
-        target = date.fromisoformat(row["as_of"]) + timedelta(days=horizon)
-        exit_day = _exit_day(days, target)
-        if exit_day is None:
-            continue
-        entry = float(row["close"]) * (1.0 + cost)
-        if entry <= 0:
-            continue
-        exit_price = daily[exit_day] * (1.0 - cost)
-        recorded.append((row["signal"], (exit_price / entry - 1.0) * 100.0))
-
-    baseline_values = []
-    for day in days:
-        target = date.fromisoformat(day) + timedelta(days=horizon)
-        exit_day = _exit_day(days, target)
-        if exit_day is None:
-            continue
-        entry = daily[day] * (1.0 + cost)
-        exit_price = daily[exit_day] * (1.0 - cost)
-        baseline_values.append((exit_price / entry - 1.0) * 100.0)
-
-    values = [value for label, value in recorded if signal is None or label == signal]
+    values = [value for label, value in scored["recorded"] if signal is None or label == signal]
     stats = _forward(values, horizon)
     if stats is None:
         return empty
     return {
-        "since": empty["since"],
+        "since": scored["since"],
         "horizon_days": horizon,
         "samples": stats["samples"],
         "up_rate": stats["up_rate"],
         "median": stats["median"],
         "tail_loss_rate": stats["tail_loss_rate"],
-        "baseline": _forward(baseline_values, horizon),
+        "baseline": scored["baseline_stats"],
         "sufficient": stats["samples"] >= MIN_FORWARD_SAMPLES,
         "needed": MIN_FORWARD_SAMPLES,
     }
+
+
+def forward_record(
+    conn,
+    source: str,
+    signal: str | None = None,
+    horizon: int = HORIZON_DAYS,
+    cost_bps: float = COST_BPS,
+) -> dict:
+    """Score recorded signals against prices dated after the decision."""
+    return _summarize(_scored(conn, source, horizon, cost_bps), signal, horizon)
 
 
 def for_source(conn, source: str, signal: str, horizon: int = HORIZON_DAYS) -> dict:
@@ -214,4 +234,92 @@ def for_source(conn, source: str, signal: str, horizon: int = HORIZON_DAYS) -> d
         "historical": historical,
         "historical_note": note,
         "live": forward_record(conn, source, signal, horizon),
+    }
+
+
+OVERVIEW_ORDER = ("btc", "eth", "sol", "pegadaian")
+OVERVIEW_LABELS = ("BUY", "SELL", "WAIT")
+# Below this many backtest days a source's history is too short to lean on.
+THIN_WINDOW_SAMPLES = 200
+
+
+def _historical(stats: dict | None, baseline: dict) -> dict | None:
+    if not stats or not stats.get("days"):
+        return None
+    base_median = baseline.get("median")
+    median = stats.get("median")
+    edge_median = None
+    if base_median is not None and median is not None:
+        edge_median = round(median - base_median, 2)
+    return {
+        "samples": stats["days"],
+        "episodes": stats.get("episodes"),
+        "up_rate": stats.get("up_rate"),
+        "median": median,
+        "mean": stats.get("mean"),
+        "tail_loss_rate": stats.get("tail_loss_rate"),
+        "edge_mean_pct": stats.get("edge_mean_pct"),
+        "edge_median_pct": edge_median,
+        "mean_ci": stats.get("mean_ci"),
+        "sufficient": stats["days"] >= MIN_FORWARD_SAMPLES,
+    }
+
+
+def _plus_days(day: str | None, days: int) -> str | None:
+    if day is None:
+        return None
+    return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
+
+
+def overview(conn) -> dict:
+    """Every source's frozen backtest beside its live record, for the public
+    evidence page. Read-only. Horizon and cost come from the artifact, so the
+    response describes the numbers it was frozen with."""
+    artifact = load_artifact()
+    generated = artifact.get("generated_from", {})
+    horizon = int(generated.get("horizon_days", HORIZON_DAYS))
+    cost_bps = float(generated.get("cost_bps", COST_BPS))
+    artifact_sources = artifact.get("sources", {})
+    known = [s for s in OVERVIEW_ORDER if s in artifact_sources]
+    others = [s for s in artifact_sources if s not in OVERVIEW_ORDER]
+
+    sources = []
+    for source in known + others:
+        block = artifact_sources.get(source)
+        if not block:
+            continue
+        window = block.get("window") or {}
+        baseline = block.get("baseline") or {}
+        scored = _scored(conn, source, horizon, cost_bps)
+        labels = []
+        for label in OVERVIEW_LABELS:
+            live = _summarize(scored, label, horizon)
+            live["first_scorable_on"] = _plus_days(scored["since"], horizon)
+            labels.append(
+                {
+                    "signal": label,
+                    "historical": _historical(
+                        (block.get("signals") or {}).get(label), baseline
+                    ),
+                    "live": live,
+                }
+            )
+        sources.append(
+            {
+                "source": source,
+                "window": {key: window.get(key) for key in ("from", "to", "samples")},
+                "baseline": {
+                    key: baseline.get(key)
+                    for key in ("up_rate", "median", "mean", "tail_loss_rate")
+                },
+                "thin": (window.get("samples") or 0) < THIN_WINDOW_SAMPLES,
+                "labels": labels,
+            }
+        )
+
+    return {
+        "horizon_days": horizon,
+        "cost_bps": cost_bps,
+        "min_live_samples": MIN_FORWARD_SAMPLES,
+        "sources": sources,
     }

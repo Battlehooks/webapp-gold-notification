@@ -179,9 +179,9 @@ def signal_history(conn: sqlite3.Connection, source: str) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-def buybacks_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqlite3.Row]:
+def prices_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT fetched_at, buyback FROM prices WHERE source = ? AND fetched_at >= ? "
+        "SELECT fetched_at, sell, buyback FROM prices WHERE source = ? AND fetched_at >= ? "
         "ORDER BY fetched_at",
         (source, since),
     ).fetchall()

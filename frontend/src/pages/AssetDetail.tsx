@@ -155,7 +155,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
       <p className="why-text" style={{ fontSize: phone ? 14 : 15 }}>
         {reason}
       </p>
-      {stats?.evidence && <EvidenceLine evidence={stats.evidence} signal={stats.signal} />}
+      {stats?.evidence && <EvidenceLine evidence={stats.evidence} signal={stats.signal} source={source} />}
     </div>
   );
   const gvrLines = goldVsRupiahLines(decomp);
@@ -305,7 +305,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
 }
 
 /** The base rate beside the label: the frozen backtest, then the live record. */
-function EvidenceLine({ evidence, signal }: { evidence: SignalEvidence; signal: Signal }) {
+function EvidenceLine({ evidence, signal, source }: { evidence: SignalEvidence; signal: Signal; source: string }) {
   const h = evidence.historical;
   const live = evidence.live;
   return (
@@ -328,6 +328,9 @@ function EvidenceLine({ evidence, signal }: { evidence: SignalEvidence; signal: 
           Live record: collecting 30d windows ({live.samples}/{live.needed}).
         </span>
       )}
+      <a className="evidence-link" href={`#/track-record/${encodeURIComponent(source)}`}>
+        Full track record
+      </a>
     </div>
   );
 }
