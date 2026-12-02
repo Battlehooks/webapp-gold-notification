@@ -244,6 +244,13 @@ The research scripts (`fetch_long.py`, `backtest_horizons.py`, `backtest_tails.p
 not committed; they are small pandas/sklearn scripts and are easy to recreate from the
 tables above.
 
+### Rule search
+
+`python scripts/research_signal_edge.py --horizon 30` runs the pre-registered
+holdout check for simple BUY rules. Results and the ship criteria are in
+[`signal-edge-research.md`](signal-edge-research.md); the short version is that
+nothing survives.
+
 ### Backtest harness
 
 `services/market-data/app/backtest.py` replays the deployed rule through
