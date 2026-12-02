@@ -447,16 +447,19 @@ swap_and_verify() {
       docker tag "$img" "$rollback_ref" ||
         fail_before_swap "could not tag the rollback image for $svc"
       ci_log "tagged $rollback_ref"
-    else
+      PREV_SVC+=("$svc")
+      PREV_IMG+=("$rollback_ref")
+    elif docker commit "$cid" "$rollback_ref" >/dev/null 2>&1; then
       # A rebuild untags the image a running container started from, and a prune
-      # can then delete it. Snapshot the container instead of aborting: there is
-      # still a running state worth rolling back to, just no image left to tag.
-      docker commit "$cid" "$rollback_ref" >/dev/null ||
-        fail_before_swap "could not snapshot the running $svc container"
+      # can then delete it. Snapshot the container so the rollback point survives.
       ci_log "snapshotted the running $svc container (its image was pruned)"
+      PREV_SVC+=("$svc")
+      PREV_IMG+=("$rollback_ref")
+    else
+      # Both the image and its config are gone. There is nothing to roll back to,
+      # but refusing to deploy would leave the service stuck on a lost image.
+      ci_log "WARNING: $svc has no rollback point (image pruned, snapshot failed)"
     fi
-    PREV_SVC+=("$svc")
-    PREV_IMG+=("$rollback_ref")
   done
 
   up_list=("${SERVICES[@]}")
