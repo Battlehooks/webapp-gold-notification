@@ -188,6 +188,10 @@ class FrozenMetricTests(_BacktestCase):
 
 
 class ReportTests(_BacktestCase):
+    @unittest.skipUnless(
+        backtest.DEFAULT_DOC.exists(),
+        "the built image mounts tests/ but not docs/; run this locally",
+    )
     def test_committed_report_matches_the_harness(self):
         committed = backtest.DEFAULT_DOC.read_text(encoding="utf-8").replace(
             "\r\n", "\n"

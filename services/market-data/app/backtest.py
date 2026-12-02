@@ -42,7 +42,19 @@ from app import signals
 SERVICE_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = SERVICE_DIR / "tests" / "fixtures" / "daily_closes.csv.gz"
 DEFAULT_EXPECTED = SERVICE_DIR / "tests" / "fixtures" / "expected_metrics.json"
-DEFAULT_DOC = SERVICE_DIR.parents[1] / "docs" / "signal-validation-report.md"
+
+
+def _repo_root() -> Path | None:
+    """The checkout root, or None inside the built image. The image ships
+    `app/` and mounts `tests/`, so there is no repo root to walk up to."""
+    for parent in SERVICE_DIR.parents:
+        if (parent / "docs").is_dir() and (parent / "services").is_dir():
+            return parent
+    return None
+
+
+REPO_ROOT = _repo_root()
+DEFAULT_DOC = (REPO_ROOT or SERVICE_DIR) / "docs" / "signal-validation-report.md"
 
 # 0.4% round trip (2 x 0.2% Indodax taker). Pegadaian's fixture keeps its real
 # jual/beli spread on top of this.
