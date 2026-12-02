@@ -111,6 +111,16 @@ def signal_for_source(source: str, days: int = 30):
         conn.close()
 
 
+@app.get("/evidence")
+def evidence_overview():
+    """Read-only: the frozen backtest and the live record for every source."""
+    conn = db.connect()
+    try:
+        return evidence.overview(conn)
+    finally:
+        conn.close()
+
+
 @app.get("/signals")
 def signals_for_group(group: str, days: int = 30):
     if group not in signals.GROUPS:

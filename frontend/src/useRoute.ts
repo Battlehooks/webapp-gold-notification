@@ -8,6 +8,7 @@ export type Route =
   | { page: "ask" }
   | { page: "asset"; source: string }
   | { page: "watchlist"; assetId?: string }
+  | { page: "track-record"; source?: string }
   | { page: "agent" };
 
 function parse(hash: string): Route {
@@ -21,6 +22,8 @@ function parse(hash: string): Route {
       return { page: "agent" };
     case "watchlist":
       return { page: "watchlist", assetId: parts[1] };
+    case "track-record":
+      return { page: "track-record", source: parts[1] ? decodeURIComponent(parts[1]) : undefined };
     case "asset":
       if (parts[1]) return { page: "asset", source: decodeURIComponent(parts[1]) };
       return { page: "home" };

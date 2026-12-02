@@ -91,6 +91,56 @@ export interface SignalEvidence {
   };
 }
 
+/** Live record for one label: decisions made since deploy, scored only on later prices. */
+export interface TrackRecordLive {
+  since: string | null;
+  horizon_days: number;
+  samples: number;
+  up_rate: number | null;
+  median: number | null;
+  tail_loss_rate: number | null;
+  baseline: SignalEvidenceBaseline | null;
+  sufficient: boolean;
+  needed: number;
+  first_scorable_on: string | null;
+}
+
+export interface TrackRecordLabel {
+  signal: "BUY" | "SELL" | "WAIT";
+  /** Frozen replay of the deployed rule. Percentages are already in percent units. */
+  historical: {
+    samples: number;
+    episodes: number;
+    up_rate: number;
+    median: number;
+    mean: number;
+    tail_loss_rate: number;
+    edge_mean_pct: number;
+    edge_median_pct: number;
+    mean_ci: [number, number] | null;
+    sufficient: boolean;
+  } | null;
+  live: TrackRecordLive;
+}
+
+export interface TrackRecordSource {
+  source: string;
+  window: { from: string; to: string; samples: number };
+  baseline: { up_rate: number; median: number; mean: number; tail_loss_rate: number };
+  /** Too little history to judge: show no labels or edges. */
+  thin: boolean;
+  /** Always BUY, SELL, WAIT in that order. */
+  labels: TrackRecordLabel[];
+}
+
+export interface TrackRecord {
+  horizon_days: number;
+  /** Round-trip cost in basis points: entry at sell price, exit at buyback. */
+  cost_bps: number;
+  min_live_samples: number;
+  sources: TrackRecordSource[];
+}
+
 export interface SignalStats {
   latest_sell_idr: number;
   pct_change_7d: number | null;
@@ -250,6 +300,7 @@ export const marketData = {
     getJson<Simulation>(
       `${MARKET_DATA_URL}/simulate/${source}?horizon_days=${horizonDays}&lookback_days=${lookbackDays}`
     ),
+  evidence: () => getJson<TrackRecord>(`${MARKET_DATA_URL}/evidence`),
 };
 
 export const insight = {

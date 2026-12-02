@@ -11,6 +11,7 @@ import { groupLabel, groupShort } from "../useMarket";
 import { useChanges, usePortfolio } from "../usePortfolio";
 import { go, type Route } from "../useRoute";
 import { AssetDetail } from "./AssetDetail";
+import { TrackRecord } from "./TrackRecord";
 import { Watchlist } from "./Watchlist";
 
 type Tab = "home" | "assets" | "ask" | "watchlist";
@@ -38,6 +39,12 @@ export function Phone({ route }: { route: Route }) {
           <PhoneAssets />
         ) : route.page === "watchlist" ? (
           <Watchlist assetId={route.assetId} />
+        ) : route.page === "track-record" ? (
+          <TrackRecord
+            source={route.source}
+            phone
+            onBack={() => go(lastTab.current === "home" ? "/" : `/${lastTab.current}`)}
+          />
         ) : route.page === "ask" ? (
           <>
             <span className="phone-title">
@@ -177,6 +184,7 @@ function PhoneHome() {
         {!signedIn && (
           <button className="btn btn-ghost" onClick={openAlerts}>Alerts</button>
         )}
+        <a href="#/track-record">Track record</a>
         <a href="#/agent">Agent</a>
       </div>
     </>
