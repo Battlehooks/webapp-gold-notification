@@ -4,8 +4,9 @@ Notes for the BUY/SELL/WAIT signal work: what the data said, what we changed, ho
 was deployed, what is still open, and what we would do differently. Written 2026-11-30.
 
 The code is `services/market-data/app/signals.py` (`compute_stats` and
-`compute_rule_signal`). Tests are `services/market-data/tests/test_signals.py`.
-Deployed commit: `787b514` (prod checkout `~/webapp-gold-notification`).
+`compute_rule_signal`). Tests are `services/market-data/tests/test_signals.py` (behaviour)
+and `tests/test_backtest.py` (accuracy, on a committed fixture). Deployed commit:
+`787b514` (prod checkout `~/webapp-gold-notification`).
 
 ## TL;DR
 
@@ -118,6 +119,23 @@ negative in almost every bucket and up-rates were near a coin flip.
 
 Read this as risk reduction, not alpha. Returns are a wash.
 
+### Indodax replay (committed fixture)
+
+The same rule, replayed day by day on the fixture the tests run on (Indodax
+closes, Pegadaian for gold, 40 bps round trip), is in
+[`signal-validation-report.md`](signal-validation-report.md). Two things differ
+from the Binance tables above, and both matter:
+
+- Direction agrees: BUY edge versus a random day is negative on BTC, ETH and SOL
+  at 7 and 30 days, by 1–10 pp.
+- The gate is a BTC-sized risk cut, not a universal one. BTC's 30-day share worse
+  than −20% falls 8.2% → 2.6%; on ETH it moves 25.3% → 21.8%, still above the
+  16.1% baseline. Treat "the gate roughly halves the tail" as a BTC statement.
+
+Pegadaian has only 359 closes, so after the 260-day warm-up 68 days are
+evaluable and the gate blocked BUY throughout; its rows are context, not
+evidence. Gold's long-history evidence remains the PAXG run above.
+
 ## Data backfill
 
 `scripts/seed_signal_history.py` (dry run default, `--apply` writes, `--refresh-live`
@@ -225,3 +243,23 @@ The research scripts (`fetch_long.py`, `backtest_horizons.py`, `backtest_tails.p
 `ml_features.py`, `candidate_rule.py`) lived in the session temp directory and were
 not committed; they are small pandas/sklearn scripts and are easy to recreate from the
 tables above.
+
+### Backtest harness
+
+`services/market-data/app/backtest.py` replays the deployed rule through
+`compute_stats` unchanged: one point-in-time 260-day window per day, entered at the
+next day's `sell`, exited at `buyback`, with a trading cost on each side. It writes
+[`signal-validation-report.md`](signal-validation-report.md).
+
+```bash
+cd services/market-data
+python -m app.backtest                               # print the report
+python -m app.backtest --write-expected --write-doc  # refreeze + regenerate the doc
+python -m unittest discover -s tests -v              # assertions
+```
+
+The fixture is committed at `tests/fixtures/daily_closes.csv.gz` and is regenerated
+with `python scripts/export_signal_fixture.py`. That changes its hash, and
+`tests/test_backtest.py` fails until the expectations and the report are refrozen in
+the same commit — deliberately, so a fixture refresh can never move the published
+numbers without a review.
