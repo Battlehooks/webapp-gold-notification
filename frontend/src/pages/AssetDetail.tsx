@@ -1,11 +1,12 @@
 import { useState } from "react";
+import type { SignalEvidence } from "../api";
 import { useApp } from "../appContext";
 import { PriceArea } from "../components/PriceArea";
 import { SignalTag } from "../components/SignalTag";
 import { SimulatorCard } from "../components/SimulatorCard";
 import { fmtJakarta, fmtJakartaTime, fmtPct, fmtPct1, fmtPctOrDash, fmtRp, fmtRpSigned, ordinal } from "../format";
 import { goldVsRupiahLines, lastPointTime, narrationFor, priceStr } from "../model";
-import { changeColor, SIG } from "../signal";
+import { changeColor, SIG, type Signal } from "../signal";
 import { groupLabel } from "../useMarket";
 import { go } from "../useRoute";
 import { useDecomposition } from "../useDecomposition";
@@ -154,6 +155,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
       <p className="why-text" style={{ fontSize: phone ? 14 : 15 }}>
         {reason}
       </p>
+      {stats?.evidence && <EvidenceLine evidence={stats.evidence} signal={stats.signal} />}
     </div>
   );
   const gvrLines = goldVsRupiahLines(decomp);
@@ -298,6 +300,34 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         {votes}
         {position}
       </div>
+    </div>
+  );
+}
+
+/** The base rate beside the label: the frozen backtest, then the live record. */
+function EvidenceLine({ evidence, signal }: { evidence: SignalEvidence; signal: Signal }) {
+  const h = evidence.historical;
+  const live = evidence.live;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      {h ? (
+        <span className="meta-text">
+          Backtest since {h.window.from.slice(0, 4)}: {h.samples} {signal} days · {h.up_rate}% up
+          after 30d · median {h.median}% · any day {h.baseline.up_rate}%
+        </span>
+      ) : (
+        <span className="meta-text">{evidence.historical_note}</span>
+      )}
+      {live.samples > 0 ? (
+        <span className="meta-text">
+          Live since {live.since}: {live.samples} closed · {live.up_rate}% up
+          {live.baseline ? ` · any day ${live.baseline.up_rate}%` : ""}
+        </span>
+      ) : (
+        <span className="meta-text">
+          Live record: collecting 30d windows ({live.samples}/{live.needed}).
+        </span>
+      )}
     </div>
   );
 }

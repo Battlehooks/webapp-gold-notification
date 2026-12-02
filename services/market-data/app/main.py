@@ -14,7 +14,7 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import db, scheduler, signals, simulation, watchlist
+from app import db, evidence, scheduler, signals, simulation, watchlist
 from app.config import SUDDEN_MOVE_PCT, SUDDEN_MOVE_SOURCES, SUDDEN_MOVE_WINDOW_MIN
 
 logging.basicConfig(level=logging.INFO)
@@ -102,7 +102,11 @@ def signal_for_source(source: str, days: int = 30):
         result = stats.get(source)
         if not result:
             raise HTTPException(404, f"no stats computable yet for {source!r}")
-        return {"source": source, **result}
+        return {
+            "source": source,
+            **result,
+            "evidence": evidence.for_source(conn, source, result["signal"]),
+        }
     finally:
         conn.close()
 
@@ -119,7 +123,10 @@ def signals_for_group(group: str, days: int = 30):
         )
         if df.empty:
             return {"group": group, "sources": {}}
-        return {"group": group, "sources": signals.compute_stats(df)}
+        computed = signals.compute_stats(df)
+        for name, result in computed.items():
+            result["evidence"] = evidence.for_source(conn, name, result["signal"])
+        return {"group": group, "sources": computed}
     finally:
         conn.close()
 

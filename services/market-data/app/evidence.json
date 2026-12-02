@@ -1,0 +1,179 @@
+{
+  "generated_from": {
+    "cost_bps": 40.0,
+    "fixture_sha256": "5c5fb5db2dd34956f1905c8a565afce89fdc1e7c2b184684c475e00576874091",
+    "horizon_days": 30
+  },
+  "sources": {
+    "btc": {
+      "baseline": {
+        "mean": 4.26,
+        "median": 0.88,
+        "tail_loss_rate": 8.9,
+        "up_rate": 52.8
+      },
+      "signals": {
+        "BUY": {
+          "days": 227,
+          "edge_mean_pct": -5.32,
+          "edge_up_rate_pp": -7.9,
+          "episodes": 81,
+          "mean": -1.06,
+          "median": -1.82,
+          "tail_loss_rate": 2.6,
+          "up_rate": 44.9
+        },
+        "SELL": {
+          "days": 1243,
+          "edge_mean_pct": 3.3,
+          "edge_up_rate_pp": -0.5,
+          "episodes": 114,
+          "mean": 7.56,
+          "median": 1.04,
+          "tail_loss_rate": 5.7,
+          "up_rate": 52.3
+        },
+        "WAIT": {
+          "days": 1889,
+          "edge_mean_pct": -1.53,
+          "edge_up_rate_pp": 1.2,
+          "episodes": 193,
+          "mean": 2.73,
+          "median": 1.0,
+          "tail_loss_rate": 11.8,
+          "up_rate": 54.0
+        }
+      },
+      "window": {
+        "from": "2016-12-04",
+        "samples": 3359,
+        "to": "2026-12-01"
+      }
+    },
+    "eth": {
+      "baseline": {
+        "mean": 3.47,
+        "median": 0.19,
+        "tail_loss_rate": 16.1,
+        "up_rate": 50.4
+      },
+      "signals": {
+        "BUY": {
+          "days": 220,
+          "edge_mean_pct": -7.78,
+          "edge_up_rate_pp": -17.2,
+          "episodes": 85,
+          "mean": -4.31,
+          "median": -5.91,
+          "tail_loss_rate": 21.8,
+          "up_rate": 33.2
+        },
+        "SELL": {
+          "days": 1087,
+          "edge_mean_pct": 3.32,
+          "edge_up_rate_pp": 4.9,
+          "episodes": 121,
+          "mean": 6.79,
+          "median": 2.27,
+          "tail_loss_rate": 10.0,
+          "up_rate": 55.3
+        },
+        "WAIT": {
+          "days": 1802,
+          "edge_mean_pct": -1.05,
+          "edge_up_rate_pp": -0.8,
+          "episodes": 206,
+          "mean": 2.42,
+          "median": -0.32,
+          "tail_loss_rate": 19.1,
+          "up_rate": 49.6
+        }
+      },
+      "window": {
+        "from": "2017-08-11",
+        "samples": 3109,
+        "to": "2026-12-01"
+      }
+    },
+    "pegadaian": {
+      "baseline": {
+        "mean": -7.19,
+        "median": -7.07,
+        "tail_loss_rate": 0.0,
+        "up_rate": 0.0
+      },
+      "signals": {
+        "SELL": {
+          "days": 1,
+          "edge_mean_pct": -3.29,
+          "edge_up_rate_pp": 0.0,
+          "episodes": 1,
+          "mean": -10.48,
+          "median": -10.48,
+          "tail_loss_rate": 0.0,
+          "up_rate": 0.0
+        },
+        "WAIT": {
+          "days": 67,
+          "edge_mean_pct": 0.05,
+          "edge_up_rate_pp": 0.0,
+          "episodes": 1,
+          "mean": -7.14,
+          "median": -7.05,
+          "tail_loss_rate": 0.0,
+          "up_rate": 0.0
+        }
+      },
+      "window": {
+        "from": "2025-12-08",
+        "samples": 68,
+        "to": "2026-12-01"
+      }
+    },
+    "sol": {
+      "baseline": {
+        "mean": 4.94,
+        "median": -0.46,
+        "tail_loss_rate": 17.0,
+        "up_rate": 49.3
+      },
+      "signals": {
+        "BUY": {
+          "days": 115,
+          "edge_mean_pct": -9.58,
+          "edge_up_rate_pp": -11.9,
+          "episodes": 43,
+          "mean": -4.64,
+          "median": -9.01,
+          "tail_loss_rate": 31.3,
+          "up_rate": 37.4
+        },
+        "SELL": {
+          "days": 499,
+          "edge_mean_pct": 2.58,
+          "edge_up_rate_pp": -0.6,
+          "episodes": 69,
+          "mean": 7.52,
+          "median": -1.19,
+          "tail_loss_rate": 19.6,
+          "up_rate": 48.7
+        },
+        "WAIT": {
+          "days": 942,
+          "edge_mean_pct": -0.2,
+          "edge_up_rate_pp": 1.8,
+          "episodes": 112,
+          "mean": 4.74,
+          "median": 0.58,
+          "tail_loss_rate": 13.8,
+          "up_rate": 51.1
+        }
+      },
+      "window": {
+        "from": "2021-11-11",
+        "samples": 1556,
+        "to": "2026-12-01"
+      }
+    }
+  }
+}

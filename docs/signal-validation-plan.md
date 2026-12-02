@@ -1,6 +1,6 @@
 # Signal validation plan
 
-Status: **Phase 1 implemented 2026-12-02**; Phases 2–3 are still plan. Written
+Status: **Phases 1 and 3 implemented 2026-12-02**; Phase 2 is still plan. Written
 2026-12-01.
 
 Phase 1 lives in `services/market-data/app/backtest.py`, `tests/test_backtest.py`,
@@ -180,6 +180,23 @@ forward-recorded signals can show whether the deployed rule holds up.
 
 **Effort:** one to two days, mostly schema, job and UI wiring. **Risk:** medium; it
 touches the API shape and the asset page.
+
+### As built (2026-12-02)
+
+- `signal_history` stores one row per source for the last completed UTC day, at
+  startup and daily at 00:10 UTC. Idempotent on `(source, as_of)`. A day the service
+  missed stays a gap; it is not reconstructed from stored prices, because that would
+  be another in-sample number.
+- Scoring is done on read in `app/evidence.py`: each row is joined to the first close
+  at or after `as_of + 30d`, within a 3-day tolerance, and charged the same 40 bps as
+  the backtest. The baseline is every day in the same window, not every signal day, so
+  a persistent label cannot look good just by being common.
+- `/signals` and `/signals/{source}` carry an `evidence` block with two clearly
+  separate sources: `historical` (the frozen `app/evidence.json` artifact, in-sample)
+  and `live` (the forward record, empty until 20 windows close).
+- The asset page prints both under "Why BUY". With no closed windows it says
+  "collecting (n/20)" instead of inventing a percentage.
+- Phase 2 (golden files) remains open.
 
 ## What "accurate" means per label
 

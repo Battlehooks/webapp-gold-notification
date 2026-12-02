@@ -14,7 +14,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from app import db, fetchers_crypto, fetchers_gold, watchlist_import, yahoo
+from app import db, evidence, fetchers_crypto, fetchers_gold, watchlist_import, yahoo
 
 log = logging.getLogger("market-data.scheduler")
 
@@ -45,6 +45,18 @@ def _fetch_pegadaian() -> None:
     _fetch_and_store("pegadaian", fetchers_gold.fetch_pegadaian)
 
 
+def _record_signal_history() -> None:
+    conn = db.connect()
+    try:
+        recorded = evidence.record_daily_signals(conn)
+        log.info("signal history: %d row(s) recorded", recorded)
+    except Exception:
+        log.error("signal history snapshot failed")
+        traceback.print_exc()
+    finally:
+        conn.close()
+
+
 def start() -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone="UTC")
     # BTC/ETH/SOL: Indodax's public API is documented at 180 req/min, so
@@ -56,6 +68,15 @@ def start() -> BackgroundScheduler:
     scheduler.add_job(_fetch_indogold, CronTrigger(hour=2, minute=30), id="indogold")
     # Pegadaian: a slow once-daily print, no point polling more often.
     scheduler.add_job(_fetch_pegadaian, CronTrigger(hour=23, minute=30), id="pegadaian")
+    # One signal snapshot per source for the last completed day. Scored later
+    # against realised prices, so the asset page has a live record beside the
+    # in-sample backtest. Runs shortly after startup to catch yesterday, then
+    # daily once the UTC day has rolled over.
+    scheduler.add_job(
+        _record_signal_history, CronTrigger(hour=0, minute=10), id="signal_history",
+        next_run_time=datetime.now(timezone.utc) + timedelta(seconds=90),
+        max_instances=1, coalesce=True,
+    )
     for provider in watchlist_import.API_ASSETS:
         if watchlist_import.provider_enabled(provider):
             scheduler.add_job(

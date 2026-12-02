@@ -38,6 +38,16 @@ CREATE TABLE IF NOT EXISTS prices (
     fetched_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prices_source_time ON prices (source, fetched_at);
+CREATE TABLE IF NOT EXISTS signal_history (
+    source TEXT NOT NULL,
+    as_of TEXT NOT NULL,
+    signal TEXT NOT NULL,
+    close REAL NOT NULL,
+    reasons TEXT NOT NULL,
+    features TEXT NOT NULL,
+    recorded_at TEXT NOT NULL,
+    PRIMARY KEY (source, as_of)
+);
 """ + WATCHLIST_SCHEMA
 
 
@@ -51,6 +61,16 @@ CREATE TABLE IF NOT EXISTS prices (
     fetched_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_prices_source_time ON prices (source, fetched_at);
+CREATE TABLE IF NOT EXISTS signal_history (
+    source TEXT NOT NULL,
+    as_of TEXT NOT NULL,
+    signal TEXT NOT NULL,
+    close DOUBLE PRECISION NOT NULL,
+    reasons TEXT NOT NULL,
+    features TEXT NOT NULL,
+    recorded_at TEXT NOT NULL,
+    PRIMARY KEY (source, as_of)
+);
 """ + WATCHLIST_SCHEMA
 
 
@@ -129,4 +149,39 @@ def recent_prices(conn: sqlite3.Connection, source: str, days: int = 30) -> list
         "SELECT * FROM prices WHERE source = ? AND fetched_at >= datetime('now', ?) "
         "ORDER BY fetched_at",
         (source, f"-{int(days)} days"),
+    ).fetchall()
+
+
+def record_signal(conn: sqlite3.Connection, row: dict) -> bool:
+    """Insert one daily signal snapshot, once per source per day. Returns True
+    when the row was new; a repeated call is a no-op."""
+    cur = conn.execute(
+        "INSERT INTO signal_history "
+        "(source, as_of, signal, close, reasons, features, recorded_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (source, as_of) DO NOTHING",
+        (
+            row["source"],
+            row["as_of"],
+            row["signal"],
+            row["close"],
+            row["reasons"],
+            row["features"],
+            row["recorded_at"],
+        ),
+    )
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def signal_history(conn: sqlite3.Connection, source: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT * FROM signal_history WHERE source = ? ORDER BY as_of", (source,)
+    ).fetchall()
+
+
+def buybacks_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqlite3.Row]:
+    return conn.execute(
+        "SELECT fetched_at, buyback FROM prices WHERE source = ? AND fetched_at >= ? "
+        "ORDER BY fetched_at",
+        (source, since),
     ).fetchall()

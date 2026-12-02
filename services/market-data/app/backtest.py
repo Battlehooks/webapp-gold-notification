@@ -37,7 +37,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from app import signals
+from app import metrics, signals
+from app.costs import COST_BPS
 
 SERVICE_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_FIXTURE = SERVICE_DIR / "tests" / "fixtures" / "daily_closes.csv.gz"
@@ -56,16 +57,13 @@ def _repo_root() -> Path | None:
 REPO_ROOT = _repo_root()
 DEFAULT_DOC = (REPO_ROOT or SERVICE_DIR) / "docs" / "signal-validation-report.md"
 
-# 0.4% round trip (2 x 0.2% Indodax taker). Pegadaian's fixture keeps its real
-# jual/beli spread on top of this.
-COST_BPS = 40.0
+# Cost lives in app/costs.py so the backtest and the live record charge the
+# same thing. Pegadaian's fixture keeps its real jual/beli spread on top.
 WARMUP_DAYS = signals.SIGNAL_TREND_HISTORY_DAYS
 HORIZONS = (7, 30, 90)
 BACKTEST_SOURCES = ("btc", "eth", "sol", "pegadaian")
-TAIL_THRESHOLD_PCT = -20.0
+TAIL_THRESHOLD_PCT = metrics.TAIL_THRESHOLD_PCT
 MAX_EXIT_LAG_DAYS = 3
-BOOTSTRAP_DRAWS = 500
-BOOTSTRAP_SEED = 20261201
 LABELS = ("BUY", "SELL", "WAIT")
 TOLERANCE = {"tail_loss_rate_pp": 1.5, "mean_pct": 0.5}
 
@@ -148,36 +146,8 @@ def replay(
     return pd.DataFrame(out, columns=columns)
 
 
-def _block_bootstrap_mean(values: np.ndarray, block: int) -> list[float] | None:
-    """95% interval for the mean, resampling blocks of `block` days so that
-    overlapping forward windows are not treated as independent."""
-    a = np.asarray(values, dtype=float)
-    n = a.size
-    block = max(2, min(block, n))
-    if n < 2 * block:
-        return None
-    rng = np.random.default_rng(BOOTSTRAP_SEED)
-    n_blocks = int(np.ceil(n / block))
-    starts = rng.integers(0, n - block + 1, size=(BOOTSTRAP_DRAWS, n_blocks))
-    idx = (starts[:, :, None] + np.arange(block)).reshape(BOOTSTRAP_DRAWS, -1)[:, :n]
-    means = a[idx].mean(axis=1)
-    lo, hi = np.percentile(means, [2.5, 97.5])
-    return [round(float(lo), 2), round(float(hi), 2)]
-
-
-def _describe(values, block: int) -> dict | None:
-    a = np.asarray(values, dtype=float)
-    if a.size == 0:
-        return None
-    return {
-        "days": int(a.size),
-        "up_rate": round(float((a > 0).mean() * 100.0), 1),
-        "median": round(float(np.median(a)), 2),
-        "mean": round(float(a.mean()), 2),
-        "p10": round(float(np.percentile(a, 10)), 2),
-        "tail_loss_rate": round(float((a < TAIL_THRESHOLD_PCT).mean() * 100.0), 1),
-        "mean_ci": _block_bootstrap_mean(a, block),
-    }
+_block_bootstrap_mean = metrics.block_bootstrap_mean
+_describe = metrics.describe
 
 
 def _episode_counts(labels) -> dict[str, int]:
@@ -419,6 +389,61 @@ def write_expected(summary: dict, path: Path = DEFAULT_EXPECTED) -> None:
     _write_text(path, json.dumps(summary, indent=2, sort_keys=True) + "\n")
 
 
+EVIDENCE_ARTIFACT = SERVICE_DIR / "app" / "evidence.json"
+EVIDENCE_HORIZON = 30
+
+
+def build_evidence(summary: dict) -> dict:
+    """The slice of the report the API serves next to a signal. Same frozen
+    numbers, trimmed to one horizon and to the deployed (gated) labels."""
+    hblock = None
+    artifact = {
+        "generated_from": {
+            "fixture_sha256": summary["fixture_sha256"],
+            "cost_bps": summary["cost_bps"],
+            "horizon_days": EVIDENCE_HORIZON,
+        },
+        "sources": {},
+    }
+    for source, block in summary["sources"].items():
+        hblock = block["horizons"].get(str(EVIDENCE_HORIZON))
+        if not hblock or not hblock.get("baseline"):
+            continue
+        baseline = hblock["baseline"]
+        artifact["sources"][source] = {
+            "window": {
+                "from": block["from"],
+                "to": block["to"],
+                "samples": baseline["days"],
+            },
+            "baseline": {
+                key: baseline[key]
+                for key in ("up_rate", "median", "mean", "tail_loss_rate")
+            },
+            "signals": {
+                label: {
+                    key: stats[key]
+                    for key in (
+                        "days",
+                        "episodes",
+                        "up_rate",
+                        "median",
+                        "mean",
+                        "tail_loss_rate",
+                        "edge_mean_pct",
+                        "edge_up_rate_pp",
+                    )
+                }
+                for label, stats in (hblock.get("gated") or {}).items()
+            },
+        }
+    return artifact
+
+
+def write_evidence(summary: dict, path: Path = EVIDENCE_ARTIFACT) -> None:
+    _write_text(path, json.dumps(build_evidence(summary), indent=2, sort_keys=True) + "\n")
+
+
 def _parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -468,7 +493,9 @@ def main(argv=None) -> int:
 
     if args.write_expected:
         write_expected(summary)
+        write_evidence(summary)
         print(f"Wrote {DEFAULT_EXPECTED}")
+        print(f"Wrote {EVIDENCE_ARTIFACT}")
     if args.write_doc:
         _write_text(args.write_doc, render_report(summary))
         print(f"Wrote {args.write_doc}")

@@ -54,6 +54,43 @@ export interface WatchlistHistory {
   intraday: WatchlistQuote[];
 }
 
+export interface SignalEvidenceBaseline {
+  up_rate: number;
+  median: number;
+  mean?: number;
+  tail_loss_rate: number;
+}
+
+/** What this label has actually done 30 days after the decision. */
+export interface SignalEvidence {
+  horizon_days: number;
+  /** Frozen backtest of the deployed rule. In-sample: context, not a forecast. */
+  historical: {
+    window: { from: string; to: string; samples: number };
+    samples: number;
+    episodes: number;
+    up_rate: number;
+    median: number;
+    mean: number;
+    tail_loss_rate: number;
+    baseline: SignalEvidenceBaseline;
+    sufficient: boolean;
+  } | null;
+  historical_note: string | null;
+  /** Recorded from deploy day, scored only against prices dated after the call. */
+  live: {
+    since: string | null;
+    horizon_days: number;
+    samples: number;
+    up_rate: number | null;
+    median: number | null;
+    tail_loss_rate: number | null;
+    baseline: SignalEvidenceBaseline | null;
+    sufficient: boolean;
+    needed: number;
+  };
+}
+
 export interface SignalStats {
   latest_sell_idr: number;
   pct_change_7d: number | null;
@@ -93,6 +130,8 @@ export interface SignalStats {
   price_vs_avg30_pct: number | null;
   signal: "BUY" | "SELL" | "WAIT";
   signal_reasons: string[];
+  /** Base rate beside the label: frozen backtest plus the live record. */
+  evidence?: SignalEvidence;
 }
 
 export interface GroupSignalsResponse {
