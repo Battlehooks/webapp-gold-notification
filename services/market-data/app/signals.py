@@ -7,6 +7,7 @@ from __future__ import annotations
 import math
 import sqlite3
 
+import numpy as np
 import pandas as pd
 
 LOOKBACK_DAYS = 30
@@ -283,7 +284,7 @@ def compute_stats(df: pd.DataFrame) -> dict:
         window30 = daily.tail(LOOKBACK_DAYS)
 
         def pct_change_over(days_back: int) -> float | None:
-            cutoff = daily.index[-1] - pd.Timedelta(days=days_back)
+            cutoff = daily.index[-1] - np.timedelta64(days_back, "D")
             past = daily[daily.index <= cutoff]
             if past.empty:
                 return None
@@ -511,7 +512,7 @@ def compute_decomposition(
     }
 
     for n in windows_days:
-        cutoff = latest_day - pd.Timedelta(days=n)
+        cutoff = latest_day - np.timedelta64(n, "D")
         past = aligned[aligned.index <= cutoff]
         if past.empty:
             result["windows"][f"{n}d"] = None

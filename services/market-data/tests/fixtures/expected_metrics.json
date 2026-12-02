@@ -1,0 +1,1245 @@
+{
+  "cost_bps": 40.0,
+  "fixture_sha256": "5c5fb5db2dd34956f1905c8a565afce89fdc1e7c2b184684c475e00576874091",
+  "horizons": [
+    7,
+    30,
+    90
+  ],
+  "sources": {
+    "btc": {
+      "days": 3650,
+      "from": "2016-12-04",
+      "horizons": {
+        "30": {
+          "baseline": {
+            "days": 3359,
+            "mean": 4.26,
+            "mean_ci": [
+              1.08,
+              8.26
+            ],
+            "median": 0.88,
+            "p10": -19.24,
+            "tail_loss_rate": 8.9,
+            "up_rate": 52.8
+          },
+          "gated": {
+            "BUY": {
+              "days": 227,
+              "edge_mean_pct": -5.32,
+              "edge_up_rate_pp": -7.9,
+              "episodes": 81,
+              "mean": -1.06,
+              "mean_ci": [
+                -4.38,
+                3.01
+              ],
+              "median": -1.82,
+              "p10": -15.61,
+              "tail_loss_rate": 2.6,
+              "up_rate": 44.9
+            },
+            "SELL": {
+              "days": 1243,
+              "edge_mean_pct": 3.3,
+              "edge_up_rate_pp": -0.5,
+              "episodes": 114,
+              "mean": 7.56,
+              "mean_ci": [
+                1.9,
+                15.3
+              ],
+              "median": 1.04,
+              "p10": -17.23,
+              "tail_loss_rate": 5.7,
+              "up_rate": 52.3
+            },
+            "WAIT": {
+              "days": 1889,
+              "edge_mean_pct": -1.53,
+              "edge_up_rate_pp": 1.2,
+              "episodes": 193,
+              "mean": 2.73,
+              "mean_ci": [
+                -1.06,
+                5.95
+              ],
+              "median": 1.0,
+              "p10": -22.06,
+              "tail_loss_rate": 11.8,
+              "up_rate": 54.0
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 404,
+              "edge_mean_pct": -4.4,
+              "edge_up_rate_pp": -1.1,
+              "episodes": 126,
+              "mean": -0.14,
+              "mean_ci": [
+                -3.91,
+                2.9
+              ],
+              "median": 0.35,
+              "p10": -18.03,
+              "tail_loss_rate": 8.2,
+              "up_rate": 51.7
+            },
+            "SELL": {
+              "days": 1243,
+              "edge_mean_pct": 3.3,
+              "edge_up_rate_pp": -0.5,
+              "episodes": 114,
+              "mean": 7.56,
+              "mean_ci": [
+                1.9,
+                15.3
+              ],
+              "median": 1.04,
+              "p10": -17.23,
+              "tail_loss_rate": 5.7,
+              "up_rate": 52.3
+            },
+            "WAIT": {
+              "days": 1712,
+              "edge_mean_pct": -1.35,
+              "edge_up_rate_pp": 0.5,
+              "episodes": 238,
+              "mean": 2.91,
+              "mean_ci": [
+                -1.14,
+                6.63
+              ],
+              "median": 0.99,
+              "p10": -21.63,
+              "tail_loss_rate": 11.4,
+              "up_rate": 53.3
+            }
+          }
+        },
+        "7": {
+          "baseline": {
+            "days": 3382,
+            "mean": 0.22,
+            "mean_ci": [
+              -0.44,
+              0.95
+            ],
+            "median": -0.46,
+            "p10": -9.4,
+            "tail_loss_rate": 1.6,
+            "up_rate": 46.8
+          },
+          "gated": {
+            "BUY": {
+              "days": 232,
+              "edge_mean_pct": -2.09,
+              "edge_up_rate_pp": -8.4,
+              "episodes": 84,
+              "mean": -1.87,
+              "mean_ci": [
+                -3.93,
+                0.58
+              ],
+              "median": -1.79,
+              "p10": -13.14,
+              "tail_loss_rate": 3.9,
+              "up_rate": 38.4
+            },
+            "SELL": {
+              "days": 1243,
+              "edge_mean_pct": 1.16,
+              "edge_up_rate_pp": 3.8,
+              "episodes": 114,
+              "mean": 1.38,
+              "mean_ci": [
+                0.22,
+                2.7
+              ],
+              "median": 0.1,
+              "p10": -8.1,
+              "tail_loss_rate": 0.6,
+              "up_rate": 50.6
+            },
+            "WAIT": {
+              "days": 1907,
+              "edge_mean_pct": -0.5,
+              "edge_up_rate_pp": -1.4,
+              "episodes": 196,
+              "mean": -0.28,
+              "mean_ci": [
+                -1.14,
+                0.5
+              ],
+              "median": -0.63,
+              "p10": -9.43,
+              "tail_loss_rate": 1.9,
+              "up_rate": 45.4
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 409,
+              "edge_mean_pct": -1.53,
+              "edge_up_rate_pp": -6.0,
+              "episodes": 129,
+              "mean": -1.31,
+              "mean_ci": [
+                -2.52,
+                0.3
+              ],
+              "median": -1.32,
+              "p10": -11.76,
+              "tail_loss_rate": 2.9,
+              "up_rate": 40.8
+            },
+            "SELL": {
+              "days": 1243,
+              "edge_mean_pct": 1.16,
+              "edge_up_rate_pp": 3.8,
+              "episodes": 114,
+              "mean": 1.38,
+              "mean_ci": [
+                0.22,
+                2.7
+              ],
+              "median": 0.1,
+              "p10": -8.1,
+              "tail_loss_rate": 0.6,
+              "up_rate": 50.6
+            },
+            "WAIT": {
+              "days": 1730,
+              "edge_mean_pct": -0.48,
+              "edge_up_rate_pp": -1.3,
+              "episodes": 241,
+              "mean": -0.26,
+              "mean_ci": [
+                -1.12,
+                0.6
+              ],
+              "median": -0.6,
+              "p10": -9.44,
+              "tail_loss_rate": 1.9,
+              "up_rate": 45.5
+            }
+          }
+        },
+        "90": {
+          "baseline": {
+            "days": 3299,
+            "mean": 17.31,
+            "mean_ci": [
+              1.99,
+              27.27
+            ],
+            "median": 4.08,
+            "p10": -30.44,
+            "tail_loss_rate": 20.2,
+            "up_rate": 55.5
+          },
+          "gated": {
+            "BUY": {
+              "days": 227,
+              "edge_mean_pct": -9.41,
+              "edge_up_rate_pp": -2.6,
+              "episodes": 81,
+              "mean": 7.9,
+              "mean_ci": [
+                5.37,
+                18.12
+              ],
+              "median": 0.48,
+              "p10": -23.22,
+              "tail_loss_rate": 14.1,
+              "up_rate": 52.9
+            },
+            "SELL": {
+              "days": 1218,
+              "edge_mean_pct": 8.53,
+              "edge_up_rate_pp": 3.3,
+              "episodes": 113,
+              "mean": 25.84,
+              "mean_ci": [
+                5.66,
+                44.74
+              ],
+              "median": 8.86,
+              "p10": -29.07,
+              "tail_loss_rate": 17.8,
+              "up_rate": 58.8
+            },
+            "WAIT": {
+              "days": 1854,
+              "edge_mean_pct": -4.46,
+              "edge_up_rate_pp": -1.9,
+              "episodes": 191,
+              "mean": 12.85,
+              "mean_ci": [
+                -2.67,
+                21.73
+              ],
+              "median": 2.38,
+              "p10": -32.17,
+              "tail_loss_rate": 22.4,
+              "up_rate": 53.6
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 404,
+              "edge_mean_pct": -12.14,
+              "edge_up_rate_pp": -3.8,
+              "episodes": 126,
+              "mean": 5.17,
+              "mean_ci": [
+                -4.88,
+                15.18
+              ],
+              "median": 0.38,
+              "p10": -27.49,
+              "tail_loss_rate": 20.0,
+              "up_rate": 51.7
+            },
+            "SELL": {
+              "days": 1218,
+              "edge_mean_pct": 8.53,
+              "edge_up_rate_pp": 3.3,
+              "episodes": 113,
+              "mean": 25.84,
+              "mean_ci": [
+                5.66,
+                44.74
+              ],
+              "median": 8.86,
+              "p10": -29.07,
+              "tail_loss_rate": 17.8,
+              "up_rate": 58.8
+            },
+            "WAIT": {
+              "days": 1677,
+              "edge_mean_pct": -3.28,
+              "edge_up_rate_pp": -1.5,
+              "episodes": 236,
+              "mean": 14.03,
+              "mean_ci": [
+                -2.15,
+                21.8
+              ],
+              "median": 2.6,
+              "p10": -31.91,
+              "tail_loss_rate": 21.9,
+              "up_rate": 54.0
+            }
+          }
+        }
+      },
+      "to": "2026-12-01"
+    },
+    "eth": {
+      "days": 3400,
+      "from": "2017-08-11",
+      "horizons": {
+        "30": {
+          "baseline": {
+            "days": 3109,
+            "mean": 3.47,
+            "mean_ci": [
+              -0.23,
+              8.08
+            ],
+            "median": 0.19,
+            "p10": -25.6,
+            "tail_loss_rate": 16.1,
+            "up_rate": 50.4
+          },
+          "gated": {
+            "BUY": {
+              "days": 220,
+              "edge_mean_pct": -7.78,
+              "edge_up_rate_pp": -17.2,
+              "episodes": 85,
+              "mean": -4.31,
+              "mean_ci": [
+                -8.85,
+                3.1
+              ],
+              "median": -5.91,
+              "p10": -26.79,
+              "tail_loss_rate": 21.8,
+              "up_rate": 33.2
+            },
+            "SELL": {
+              "days": 1087,
+              "edge_mean_pct": 3.32,
+              "edge_up_rate_pp": 4.9,
+              "episodes": 121,
+              "mean": 6.79,
+              "mean_ci": [
+                2.16,
+                13.43
+              ],
+              "median": 2.27,
+              "p10": -20.05,
+              "tail_loss_rate": 10.0,
+              "up_rate": 55.3
+            },
+            "WAIT": {
+              "days": 1802,
+              "edge_mean_pct": -1.05,
+              "edge_up_rate_pp": -0.8,
+              "episodes": 206,
+              "mean": 2.42,
+              "mean_ci": [
+                -2.51,
+                7.84
+              ],
+              "median": -0.32,
+              "p10": -28.0,
+              "tail_loss_rate": 19.1,
+              "up_rate": 49.6
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 479,
+              "edge_mean_pct": -5.08,
+              "edge_up_rate_pp": -8.9,
+              "episodes": 152,
+              "mean": -1.61,
+              "mean_ci": [
+                -6.87,
+                5.16
+              ],
+              "median": -4.23,
+              "p10": -29.59,
+              "tail_loss_rate": 25.3,
+              "up_rate": 41.5
+            },
+            "SELL": {
+              "days": 1087,
+              "edge_mean_pct": 3.32,
+              "edge_up_rate_pp": 4.9,
+              "episodes": 121,
+              "mean": 6.79,
+              "mean_ci": [
+                2.16,
+                13.43
+              ],
+              "median": 2.27,
+              "p10": -20.05,
+              "tail_loss_rate": 10.0,
+              "up_rate": 55.3
+            },
+            "WAIT": {
+              "days": 1543,
+              "edge_mean_pct": -0.76,
+              "edge_up_rate_pp": -0.7,
+              "episodes": 273,
+              "mean": 2.71,
+              "mean_ci": [
+                -1.97,
+                8.1
+              ],
+              "median": -0.27,
+              "p10": -26.89,
+              "tail_loss_rate": 17.6,
+              "up_rate": 49.7
+            }
+          }
+        },
+        "7": {
+          "baseline": {
+            "days": 3132,
+            "mean": 0.05,
+            "mean_ci": [
+              -0.7,
+              0.87
+            ],
+            "median": -0.62,
+            "p10": -11.52,
+            "tail_loss_rate": 3.0,
+            "up_rate": 46.3
+          },
+          "gated": {
+            "BUY": {
+              "days": 228,
+              "edge_mean_pct": -0.96,
+              "edge_up_rate_pp": -5.5,
+              "episodes": 87,
+              "mean": -0.91,
+              "mean_ci": [
+                -2.81,
+                1.05
+              ],
+              "median": -1.61,
+              "p10": -11.79,
+              "tail_loss_rate": 2.2,
+              "up_rate": 40.8
+            },
+            "SELL": {
+              "days": 1087,
+              "edge_mean_pct": 1.74,
+              "edge_up_rate_pp": 4.4,
+              "episodes": 121,
+              "mean": 1.79,
+              "mean_ci": [
+                0.39,
+                3.18
+              ],
+              "median": 0.18,
+              "p10": -10.09,
+              "tail_loss_rate": 1.9,
+              "up_rate": 50.7
+            },
+            "WAIT": {
+              "days": 1817,
+              "edge_mean_pct": -0.92,
+              "edge_up_rate_pp": -1.9,
+              "episodes": 208,
+              "mean": -0.87,
+              "mean_ci": [
+                -1.98,
+                0.18
+              ],
+              "median": -0.86,
+              "p10": -12.64,
+              "tail_loss_rate": 3.7,
+              "up_rate": 44.4
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 487,
+              "edge_mean_pct": -2.07,
+              "edge_up_rate_pp": -6.1,
+              "episodes": 154,
+              "mean": -2.02,
+              "mean_ci": [
+                -3.6,
+                -0.43
+              ],
+              "median": -1.7,
+              "p10": -13.62,
+              "tail_loss_rate": 4.5,
+              "up_rate": 40.2
+            },
+            "SELL": {
+              "days": 1087,
+              "edge_mean_pct": 1.74,
+              "edge_up_rate_pp": 4.4,
+              "episodes": 121,
+              "mean": 1.79,
+              "mean_ci": [
+                0.39,
+                3.18
+              ],
+              "median": 0.18,
+              "p10": -10.09,
+              "tail_loss_rate": 1.9,
+              "up_rate": 50.7
+            },
+            "WAIT": {
+              "days": 1558,
+              "edge_mean_pct": -0.56,
+              "edge_up_rate_pp": -1.1,
+              "episodes": 275,
+              "mean": -0.51,
+              "mean_ci": [
+                -1.7,
+                0.6
+              ],
+              "median": -0.75,
+              "p10": -11.67,
+              "tail_loss_rate": 3.3,
+              "up_rate": 45.2
+            }
+          }
+        },
+        "90": {
+          "baseline": {
+            "days": 3049,
+            "mean": 14.76,
+            "mean_ci": [
+              1.15,
+              32.4
+            ],
+            "median": 5.95,
+            "p10": -40.64,
+            "tail_loss_rate": 27.5,
+            "up_rate": 54.6
+          },
+          "gated": {
+            "BUY": {
+              "days": 207,
+              "edge_mean_pct": -14.8,
+              "edge_up_rate_pp": -11.1,
+              "episodes": 83,
+              "mean": -0.04,
+              "mean_ci": [
+                -3.76,
+                23.35
+              ],
+              "median": -10.15,
+              "p10": -44.56,
+              "tail_loss_rate": 36.7,
+              "up_rate": 43.5
+            },
+            "SELL": {
+              "days": 1055,
+              "edge_mean_pct": 9.05,
+              "edge_up_rate_pp": 4.3,
+              "episodes": 120,
+              "mean": 23.81,
+              "mean_ci": [
+                3.4,
+                53.96
+              ],
+              "median": 8.68,
+              "p10": -35.25,
+              "tail_loss_rate": 23.7,
+              "up_rate": 58.9
+            },
+            "WAIT": {
+              "days": 1787,
+              "edge_mean_pct": -3.64,
+              "edge_up_rate_pp": -1.2,
+              "episodes": 202,
+              "mean": 11.12,
+              "mean_ci": [
+                -1.01,
+                26.9
+              ],
+              "median": 5.48,
+              "p10": -44.66,
+              "tail_loss_rate": 28.7,
+              "up_rate": 53.4
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 466,
+              "edge_mean_pct": -10.3,
+              "edge_up_rate_pp": -2.0,
+              "episodes": 150,
+              "mean": 4.46,
+              "mean_ci": [
+                -3.39,
+                19.97
+              ],
+              "median": 3.58,
+              "p10": -46.89,
+              "tail_loss_rate": 29.6,
+              "up_rate": 52.6
+            },
+            "SELL": {
+              "days": 1055,
+              "edge_mean_pct": 9.05,
+              "edge_up_rate_pp": 4.3,
+              "episodes": 120,
+              "mean": 23.81,
+              "mean_ci": [
+                3.4,
+                53.96
+              ],
+              "median": 8.68,
+              "p10": -35.25,
+              "tail_loss_rate": 23.7,
+              "up_rate": 58.9
+            },
+            "WAIT": {
+              "days": 1528,
+              "edge_mean_pct": -3.12,
+              "edge_up_rate_pp": -2.3,
+              "episodes": 269,
+              "mean": 11.64,
+              "mean_ci": [
+                -0.08,
+                30.71
+              ],
+              "median": 3.37,
+              "p10": -42.88,
+              "tail_loss_rate": 29.5,
+              "up_rate": 52.3
+            }
+          }
+        }
+      },
+      "to": "2026-12-01"
+    },
+    "pegadaian": {
+      "days": 359,
+      "from": "2025-12-08",
+      "horizons": {
+        "30": {
+          "baseline": {
+            "days": 68,
+            "mean": -7.19,
+            "mean_ci": [
+              -7.18,
+              -6.19
+            ],
+            "median": -7.07,
+            "p10": -9.58,
+            "tail_loss_rate": 0.0,
+            "up_rate": 0.0
+          },
+          "gated": {
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -3.29,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -10.48,
+              "mean_ci": null,
+              "median": -10.48,
+              "p10": -10.48,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 67,
+              "edge_mean_pct": 0.05,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -7.14,
+              "mean_ci": [
+                -7.17,
+                -6.2
+              ],
+              "median": -7.05,
+              "p10": -9.25,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 3,
+              "edge_mean_pct": 1.86,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 2,
+              "mean": -5.33,
+              "mean_ci": null,
+              "median": -5.02,
+              "p10": -5.83,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -3.29,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -10.48,
+              "mean_ci": null,
+              "median": -10.48,
+              "p10": -10.48,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 64,
+              "edge_mean_pct": -0.04,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 3,
+              "mean": -7.23,
+              "mean_ci": [
+                -7.25,
+                -6.27
+              ],
+              "median": -7.11,
+              "p10": -9.35,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          }
+        },
+        "7": {
+          "baseline": {
+            "days": 91,
+            "mean": -5.29,
+            "mean_ci": [
+              -5.95,
+              -4.69
+            ],
+            "median": -5.51,
+            "p10": -7.16,
+            "tail_loss_rate": 0.0,
+            "up_rate": 0.0
+          },
+          "gated": {
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -4.44,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -9.73,
+              "mean_ci": null,
+              "median": -9.73,
+              "p10": -9.73,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 90,
+              "edge_mean_pct": 0.05,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -5.24,
+              "mean_ci": [
+                -5.93,
+                -4.7
+              ],
+              "median": -5.51,
+              "p10": -6.92,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 4,
+              "edge_mean_pct": 2.09,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 3,
+              "mean": -3.2,
+              "mean_ci": null,
+              "median": -3.3,
+              "p10": -4.33,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -4.44,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -9.73,
+              "mean_ci": null,
+              "median": -9.73,
+              "p10": -9.73,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 86,
+              "edge_mean_pct": -0.05,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 4,
+              "mean": -5.34,
+              "mean_ci": [
+                -6.01,
+                -4.82
+              ],
+              "median": -5.58,
+              "p10": -7.03,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          }
+        },
+        "90": {
+          "baseline": {
+            "days": 8,
+            "mean": -14.29,
+            "mean_ci": null,
+            "median": -13.76,
+            "p10": -16.59,
+            "tail_loss_rate": 0.0,
+            "up_rate": 0.0
+          },
+          "gated": {
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -2.49,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -16.78,
+              "mean_ci": null,
+              "median": -16.78,
+              "p10": -16.78,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 7,
+              "edge_mean_pct": 0.35,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -13.94,
+              "mean_ci": null,
+              "median": -13.27,
+              "p10": -16.08,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          },
+          "ungated": {
+            "SELL": {
+              "days": 1,
+              "edge_mean_pct": -2.49,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -16.78,
+              "mean_ci": null,
+              "median": -16.78,
+              "p10": -16.78,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            },
+            "WAIT": {
+              "days": 7,
+              "edge_mean_pct": 0.35,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 1,
+              "mean": -13.94,
+              "mean_ci": null,
+              "median": -13.27,
+              "p10": -16.08,
+              "tail_loss_rate": 0.0,
+              "up_rate": 0.0
+            }
+          }
+        }
+      },
+      "to": "2026-12-01"
+    },
+    "sol": {
+      "days": 1847,
+      "from": "2021-11-11",
+      "horizons": {
+        "30": {
+          "baseline": {
+            "days": 1556,
+            "mean": 4.94,
+            "mean_ci": [
+              -1.52,
+              12.59
+            ],
+            "median": -0.46,
+            "p10": -26.09,
+            "tail_loss_rate": 17.0,
+            "up_rate": 49.3
+          },
+          "gated": {
+            "BUY": {
+              "days": 115,
+              "edge_mean_pct": -9.58,
+              "edge_up_rate_pp": -11.9,
+              "episodes": 43,
+              "mean": -4.64,
+              "mean_ci": [
+                -12.15,
+                10.09
+              ],
+              "median": -9.01,
+              "p10": -30.43,
+              "tail_loss_rate": 31.3,
+              "up_rate": 37.4
+            },
+            "SELL": {
+              "days": 499,
+              "edge_mean_pct": 2.58,
+              "edge_up_rate_pp": -0.6,
+              "episodes": 69,
+              "mean": 7.52,
+              "mean_ci": [
+                -1.64,
+                22.09
+              ],
+              "median": -1.19,
+              "p10": -25.72,
+              "tail_loss_rate": 19.6,
+              "up_rate": 48.7
+            },
+            "WAIT": {
+              "days": 942,
+              "edge_mean_pct": -0.2,
+              "edge_up_rate_pp": 1.8,
+              "episodes": 112,
+              "mean": 4.74,
+              "mean_ci": [
+                -1.05,
+                12.43
+              ],
+              "median": 0.58,
+              "p10": -24.21,
+              "tail_loss_rate": 13.8,
+              "up_rate": 51.1
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 243,
+              "edge_mean_pct": -3.87,
+              "edge_up_rate_pp": 1.3,
+              "episodes": 71,
+              "mean": 1.07,
+              "mean_ci": [
+                -2.86,
+                8.14
+              ],
+              "median": 0.14,
+              "p10": -28.39,
+              "tail_loss_rate": 18.9,
+              "up_rate": 50.6
+            },
+            "SELL": {
+              "days": 499,
+              "edge_mean_pct": 2.58,
+              "edge_up_rate_pp": -0.6,
+              "episodes": 69,
+              "mean": 7.52,
+              "mean_ci": [
+                -1.64,
+                22.09
+              ],
+              "median": -1.19,
+              "p10": -25.72,
+              "tail_loss_rate": 19.6,
+              "up_rate": 48.7
+            },
+            "WAIT": {
+              "days": 814,
+              "edge_mean_pct": -0.43,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 139,
+              "mean": 4.51,
+              "mean_ci": [
+                -1.98,
+                13.16
+              ],
+              "median": -0.27,
+              "p10": -25.14,
+              "tail_loss_rate": 14.7,
+              "up_rate": 49.3
+            }
+          }
+        },
+        "7": {
+          "baseline": {
+            "days": 1579,
+            "mean": 0.28,
+            "mean_ci": [
+              -1.09,
+              1.56
+            ],
+            "median": -1.09,
+            "p10": -12.4,
+            "tail_loss_rate": 2.6,
+            "up_rate": 45.1
+          },
+          "gated": {
+            "BUY": {
+              "days": 119,
+              "edge_mean_pct": -2.19,
+              "edge_up_rate_pp": -3.9,
+              "episodes": 47,
+              "mean": -1.91,
+              "mean_ci": [
+                -4.26,
+                0.31
+              ],
+              "median": -3.28,
+              "p10": -13.85,
+              "tail_loss_rate": 0.8,
+              "up_rate": 41.2
+            },
+            "SELL": {
+              "days": 499,
+              "edge_mean_pct": 1.62,
+              "edge_up_rate_pp": 1.6,
+              "episodes": 69,
+              "mean": 1.9,
+              "mean_ci": [
+                -0.58,
+                4.56
+              ],
+              "median": -0.92,
+              "p10": -11.36,
+              "tail_loss_rate": 2.2,
+              "up_rate": 46.7
+            },
+            "WAIT": {
+              "days": 961,
+              "edge_mean_pct": -0.57,
+              "edge_up_rate_pp": -0.4,
+              "episodes": 116,
+              "mean": -0.29,
+              "mean_ci": [
+                -1.75,
+                1.05
+              ],
+              "median": -1.0,
+              "p10": -12.92,
+              "tail_loss_rate": 3.0,
+              "up_rate": 44.7
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 249,
+              "edge_mean_pct": -1.58,
+              "edge_up_rate_pp": -3.3,
+              "episodes": 75,
+              "mean": -1.3,
+              "mean_ci": [
+                -3.04,
+                -0.04
+              ],
+              "median": -1.41,
+              "p10": -11.71,
+              "tail_loss_rate": 0.8,
+              "up_rate": 41.8
+            },
+            "SELL": {
+              "days": 499,
+              "edge_mean_pct": 1.62,
+              "edge_up_rate_pp": 1.6,
+              "episodes": 69,
+              "mean": 1.9,
+              "mean_ci": [
+                -0.58,
+                4.56
+              ],
+              "median": -0.92,
+              "p10": -11.36,
+              "tail_loss_rate": 2.2,
+              "up_rate": 46.7
+            },
+            "WAIT": {
+              "days": 831,
+              "edge_mean_pct": -0.5,
+              "edge_up_rate_pp": 0.0,
+              "episodes": 142,
+              "mean": -0.22,
+              "mean_ci": [
+                -1.85,
+                1.37
+              ],
+              "median": -1.01,
+              "p10": -13.23,
+              "tail_loss_rate": 3.4,
+              "up_rate": 45.1
+            }
+          }
+        },
+        "90": {
+          "baseline": {
+            "days": 1496,
+            "mean": 21.38,
+            "mean_ci": [
+              0.19,
+              56.55
+            ],
+            "median": 4.53,
+            "p10": -38.7,
+            "tail_loss_rate": 27.7,
+            "up_rate": 53.4
+          },
+          "gated": {
+            "BUY": {
+              "days": 102,
+              "edge_mean_pct": 0.01,
+              "edge_up_rate_pp": 11.3,
+              "episodes": 42,
+              "mean": 21.39,
+              "mean_ci": null,
+              "median": 12.72,
+              "p10": -33.91,
+              "tail_loss_rate": 19.6,
+              "up_rate": 64.7
+            },
+            "SELL": {
+              "days": 468,
+              "edge_mean_pct": 5.51,
+              "edge_up_rate_pp": -2.3,
+              "episodes": 66,
+              "mean": 26.89,
+              "mean_ci": [
+                -4.2,
+                86.84
+              ],
+              "median": 2.25,
+              "p10": -37.44,
+              "tail_loss_rate": 27.4,
+              "up_rate": 51.1
+            },
+            "WAIT": {
+              "days": 926,
+              "edge_mean_pct": -2.79,
+              "edge_up_rate_pp": -0.1,
+              "episodes": 107,
+              "mean": 18.59,
+              "mean_ci": [
+                -2.87,
+                54.08
+              ],
+              "median": 3.96,
+              "p10": -40.28,
+              "tail_loss_rate": 28.7,
+              "up_rate": 53.3
+            }
+          },
+          "ungated": {
+            "BUY": {
+              "days": 230,
+              "edge_mean_pct": 9.07,
+              "edge_up_rate_pp": 15.3,
+              "episodes": 70,
+              "mean": 30.45,
+              "mean_ci": [
+                3.84,
+                75.67
+              ],
+              "median": 13.21,
+              "p10": -37.75,
+              "tail_loss_rate": 22.2,
+              "up_rate": 68.7
+            },
+            "SELL": {
+              "days": 468,
+              "edge_mean_pct": 5.51,
+              "edge_up_rate_pp": -2.3,
+              "episodes": 66,
+              "mean": 26.89,
+              "mean_ci": [
+                -4.2,
+                86.84
+              ],
+              "median": 2.25,
+              "p10": -37.44,
+              "tail_loss_rate": 27.4,
+              "up_rate": 51.1
+            },
+            "WAIT": {
+              "days": 798,
+              "edge_mean_pct": -5.85,
+              "edge_up_rate_pp": -3.0,
+              "episodes": 134,
+              "mean": 15.53,
+              "mean_ci": [
+                -5.9,
+                48.28
+              ],
+              "median": 1.04,
+              "p10": -40.34,
+              "tail_loss_rate": 29.4,
+              "up_rate": 50.4
+            }
+          }
+        }
+      },
+      "to": "2026-12-01"
+    }
+  },
+  "tail_threshold_pct": -20.0,
+  "tolerance": {
+    "mean_pct": 0.5,
+    "tail_loss_rate_pp": 1.5
+  },
+  "warmup_days": 260
+}
