@@ -427,7 +427,7 @@ prune_rollback_tags() {
 
 # Runs with the checkout at NEW_SHA and the services in SERVICES.
 swap_and_verify() {
-  local stamp svc cid img up_list=()
+  local stamp svc cid img rollback_ref up_list=()
   stamp=$(date -u +%Y%m%d-%H%M)
   PREV_SVC=()
   PREV_IMG=()
@@ -442,11 +442,21 @@ swap_and_verify() {
       continue
     fi
     img=$(docker inspect -f '{{.Image}}' "$cid") || fail_before_swap "could not inspect the $svc container"
-    docker tag "$img" "$CI_PROJECT-$svc:rollback-$stamp" ||
-      fail_before_swap "could not tag the rollback image for $svc"
-    ci_log "tagged $CI_PROJECT-$svc:rollback-$stamp"
+    rollback_ref=$CI_PROJECT-$svc:rollback-$stamp
+    if docker image inspect "$img" >/dev/null 2>&1; then
+      docker tag "$img" "$rollback_ref" ||
+        fail_before_swap "could not tag the rollback image for $svc"
+      ci_log "tagged $rollback_ref"
+    else
+      # A rebuild untags the image a running container started from, and a prune
+      # can then delete it. Snapshot the container instead of aborting: there is
+      # still a running state worth rolling back to, just no image left to tag.
+      docker commit "$cid" "$rollback_ref" >/dev/null ||
+        fail_before_swap "could not snapshot the running $svc container"
+      ci_log "snapshotted the running $svc container (its image was pruned)"
+    fi
     PREV_SVC+=("$svc")
-    PREV_IMG+=("$img")
+    PREV_IMG+=("$rollback_ref")
   done
 
   up_list=("${SERVICES[@]}")
