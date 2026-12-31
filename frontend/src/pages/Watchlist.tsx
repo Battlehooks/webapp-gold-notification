@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory, type WatchlistPriceType } from "../api";
+import { Term } from "../components/Tooltip";
 import { UnpricedToggle } from "../components/UnpricedToggle";
+import { tip } from "../tips";
 import {
   formatWatchlistPrice as formatPrice,
   hasFreshWatchlistClose,
@@ -46,7 +48,7 @@ const detailPath = (asset: WatchlistAsset) => `#/watchlist/${asset.id}`;
 function Star({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: boolean; toggle: () => void }) {
   return (
     <button type="button" className="watchlist-star" aria-pressed={favorite}
-      aria-label={`Favorite ${asset.symbol}`} onClick={toggle}>
+      aria-label={`Favorite ${asset.symbol}`} onClick={toggle} {...tip("watch.star")}>
       <i className={favorite ? "ph-fill ph-star" : "ph ph-star"} aria-hidden="true" />
     </button>
   );
@@ -121,7 +123,7 @@ export function Watchlist({ assetId }: { assetId?: string }) {
       {error ? (
         <div className="watchlist-state">
           <p role="alert">The watchlist could not load.</p>
-          <button type="button" className="btn btn-secondary" onClick={retry}>Retry</button>
+          <button type="button" className="btn btn-secondary" onClick={retry} {...tip("retry")}>Retry</button>
         </div>
       ) : !assets ? <p role="status">Loading assets…</p> : assetId ? (
         selected ? <Detail key={selected.id} asset={selected} favorite={favorites.includes(selected.id)}
@@ -130,19 +132,19 @@ export function Watchlist({ assetId }: { assetId?: string }) {
       ) : (
         <>
           <div className="watchlist-filters">
-            <label>
+            <label {...tip("watch.search")}>
               Search assets
               <input type="search" value={query} placeholder="Name or ticker"
                 onChange={(event) => setQuery(event.target.value)} />
             </label>
-            <label>
+            <label {...tip("watch.category")}>
               Asset class
               <select value={category} onChange={(event) => setCategory(event.target.value)}>
                 <option value="">All asset classes</option>
                 {Object.entries(categories).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
               </select>
             </label>
-            <label className="watchlist-check">
+            <label className="watchlist-check" {...tip("watch.favoritesOnly")}>
               <input type="checkbox" checked={onlyFavorites} onChange={(event) => setOnlyFavorites(event.target.checked)} />
               Favorites only
             </label>
@@ -196,7 +198,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
   const showIntraday = hasIntraday && (range !== "daily" || !last);
   return (
     <>
-      <a className="watchlist-back" href="#/watchlist">← Watchlist</a>
+      <a className="watchlist-back" href="#/watchlist" {...tip("nav.watchlist")}>← Watchlist</a>
       <div className="watchlist-detail-head">
         <div>
           <h1>{asset.name}</h1>
@@ -211,7 +213,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
             <button type="button" className="btn btn-secondary" onClick={() => {
               setError(false);
               setAttempt((value) => value + 1);
-            }}>Retry</button>
+            }} {...tip("retry")}>Retry</button>
           </div>
         ) : !history ? <p role="status">Loading price history…</p> : quote || last || hasIntraday ? (
           <>
@@ -225,22 +227,22 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
               <>
                 <h2>{formatPrice(last.value, asset)}</h2>
                 <p className="watchlist-meta">
-                  {history.provider} · {history.price_type && priceTypes[history.price_type]} · {asset.currency} per {asset.unit}
+                  {history.provider} · {history.price_type && <Term id={`price.${history.price_type}`}>{priceTypes[history.price_type]}</Term>} · {asset.currency} per {asset.unit}
                 </p>
                 <p className="watchlist-meta">As of {formatDate(last.session_date)}</p>
               </>
             )}
             {hasIntraday && last && <div className="watchlist-ranges" aria-label="Chart range" role="group">
               <button type="button" className="btn btn-secondary" aria-pressed={showIntraday}
-                onClick={() => setRange("intraday")}>2 hours</button>
+                onClick={() => setRange("intraday")} {...tip("watch.intraday")}>2 hours</button>
               <button type="button" className="btn btn-secondary" aria-pressed={!showIntraday}
-                onClick={() => setRange("daily")}>90 days</button>
+                onClick={() => setRange("daily")} {...tip("watch.daily")}>90 days</button>
             </div>}
             {showIntraday ? <PriceHistory asset={asset} intraday points={history.intraday.map((point) =>
               ({ stamp: point.sampled_at, value: point.last }))} /> : last ? (
               <>
                 {quote && <p className="watchlist-meta">
-                  {history.provider} · {history.price_type && priceTypes[history.price_type]}
+                  {history.provider} · {history.price_type && <Term id={`price.${history.price_type}`}>{priceTypes[history.price_type]}</Term>}
                 </p>}
                 <PriceHistory asset={asset} points={history.points.map((point) =>
                   ({ stamp: point.session_date, value: point.value }))} />
@@ -249,7 +251,7 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
           </>
         ) : <p>Recent price data unavailable.</p>}
       </section>
-      <a className="watchlist-pluang" href={asset.listing_url} target="_blank" rel="noreferrer">View listing on Pluang ↗</a>
+      <a className="watchlist-pluang" href={asset.listing_url} target="_blank" rel="noreferrer" {...tip("watch.pluang")}>View listing on Pluang ↗</a>
     </>
   );
 }
@@ -284,7 +286,7 @@ function PriceHistory({ asset, points, intraday = false }: {
         {points.length > 1 && <span>{label(points[points.length - 1].stamp)}</span>}
       </div>
       <details>
-        <summary>{intraday ? "Minute quotes" : "Daily observations"} ({points.length})</summary>
+        <summary {...tip("watch.values")}>{intraday ? "Minute quotes" : "Daily observations"} ({points.length})</summary>
         <table className="table">
           <thead><tr><th scope="col">{intraday ? "Sample time" : "Session date"}</th><th scope="col">{asset.currency} per {asset.unit}</th></tr></thead>
           <tbody>

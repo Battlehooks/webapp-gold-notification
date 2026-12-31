@@ -4,10 +4,12 @@ import { useApp } from "../appContext";
 import { AreaChart } from "../components/AreaChart";
 import { AskThread } from "../components/AskPanel";
 import { AssetListRow, ChangeList, HoldingsEmpty, HoldingTile } from "../components/Pieces";
+import { Term } from "../components/Tooltip";
 import { WatchlistAssetRows } from "../components/WatchlistAssetRows";
 import { fmtJakarta, fmtJakartaTime, fmtPctOrDash, fmtRp } from "../format";
 import { latestRunTime, OVERVIEW_CHIPS } from "../model";
 import { changeColor } from "../signal";
+import { tip, type TipId } from "../tips";
 import { groupLabel, groupShort } from "../useMarket";
 import { useChanges, usePortfolio } from "../usePortfolio";
 import { go, type Route } from "../useRoute";
@@ -16,11 +18,11 @@ import { TrackRecord } from "./TrackRecord";
 import { Watchlist } from "./Watchlist";
 
 type Tab = "home" | "assets" | "ask" | "watchlist";
-const TABS: [Tab, string, string][] = [
-  ["home", "Home", "ph-house"],
-  ["assets", "Assets", "ph-list-bullets"],
-  ["watchlist", "Watchlist", "ph-star"],
-  ["ask", "Ask", "ph-sparkle"],
+const TABS: [Tab, string, string, TipId][] = [
+  ["home", "Home", "ph-house", "nav.overview"],
+  ["assets", "Assets", "ph-list-bullets", "nav.assets"],
+  ["watchlist", "Watchlist", "ph-star", "nav.watchlist"],
+  ["ask", "Ask", "ph-sparkle", "nav.ask"],
 ];
 
 export function Phone({ route }: { route: Route }) {
@@ -59,12 +61,13 @@ export function Phone({ route }: { route: Route }) {
         )}
       </div>
       <nav className="phone-tabs">
-        {TABS.map(([k, label, icon]) => (
+        {TABS.map(([k, label, icon, id]) => (
           <button
             key={k}
             onClick={() => go(k === "home" ? "/" : `/${k}`)}
             style={{ color: active === k ? "var(--color-accent)" : "var(--color-neutral-400)" }}
             aria-current={active === k ? "page" : undefined}
+            {...tip(id)}
           >
             <i className={`ph ${icon}`} aria-hidden="true" />
             {label}
@@ -99,9 +102,9 @@ function PhoneHome() {
             <i className="ph ph-coins" style={{ color: "var(--color-accent)" }} />
             gold-notification
           </span>
-          {updated && <span className="meta-text">{fmtJakarta(updated)}</span>}
+          {updated && <span className="meta-text"><Term id="nav.updated">{fmtJakarta(updated)}</Term></span>}
         </div>
-        <button className="btn btn-secondary phone-account" onClick={openAccount}>
+        <button className="btn btn-secondary phone-account" onClick={openAccount} {...tip(signedIn ? "nav.account" : "nav.signIn")}>
           {signedIn ? "Account" : "Sign in"}
         </button>
       </div>
@@ -113,14 +116,14 @@ function PhoneHome() {
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 12, color: "var(--color-neutral-400)" }}>My holdings</span>
             <span className="phone-total">{fmtRp(pf.total)}</span>
-            <span style={{ fontSize: 13, color: changeColor(pf.d7) }}>{fmtPctOrDash(pf.d7)} · 7d</span>
+            <span style={{ fontSize: 13, color: changeColor(pf.d7) }}>{fmtPctOrDash(pf.d7)} · <Term id="holdings.change7d">7d</Term></span>
           </div>
           {pf.series.length > 1 && <AreaChart values={pf.series} height={64} />}
         </>
       )}
 
       <div className="card phone-brief">
-        <button className="phone-brief-toggle" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen}>
+        <button className="phone-brief-toggle" onClick={() => setBriefOpen((o) => !o)} aria-expanded={briefOpen} {...tip("brief.toggle")}>
           <span className="card-kicker" style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <i className="ph ph-sparkle" />
             Today's brief
@@ -134,7 +137,7 @@ function PhoneHome() {
               <BriefText key={g} g={g} />
             ))}
             <span className="section-label" style={{ fontSize: 10, marginTop: 4 }}>
-              Since the previous run
+              <Term id="brief.changes">Since the previous run</Term>
             </span>
             {!canCompare ? (
               <span className="meta-text">No earlier run to compare yet.</span>
@@ -160,7 +163,7 @@ function PhoneHome() {
             ))}
           </div>
           <div style={{ marginTop: -6 }}>
-            <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={openHoldings}>
+            <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={openHoldings} {...tip("holdings.edit")}>
               <i className="ph ph-pencil-simple" />
               Edit holdings
             </button>
@@ -169,8 +172,8 @@ function PhoneHome() {
       )}
 
       <div className="phone-section-head">
-        <span style={{ fontWeight: 500 }}>Signals to watch</span>
-        <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => go("/assets")}>
+        <span style={{ fontWeight: 500 }}><Term id="signal.watch">Signals to watch</Term></span>
+        <button className="btn btn-ghost" style={{ fontSize: 13 }} onClick={() => go("/assets")} {...tip("nav.assets")}>
           See all
         </button>
       </div>
@@ -183,9 +186,9 @@ function PhoneHome() {
 
       <div className="phone-links">
         {!signedIn && (
-          <button className="btn btn-ghost" onClick={openAlerts}>Alerts</button>
+          <button className="btn btn-ghost" onClick={openAlerts} {...tip("nav.alerts")}>Alerts</button>
         )}
-        <a href="#/track-record">Track record</a>
+        <a href="#/track-record" {...tip("nav.trackRecord")}>Track record</a>
         {agentEnabled && <a href="#/agent">Agent</a>}
       </div>
     </>
@@ -214,13 +217,17 @@ function BriefText({ g, lead }: { g: string; lead?: boolean }) {
 function PhoneAssets() {
   const { market, held } = useApp();
   const [group, setGroup] = useState("");
-  const groups = [["", "All"], ...market.groups.map((g) => [g, groupShort(g)]), ["pluang", "Pluang"]];
+  const groups: [string, string, TipId][] = [
+    ["", "All", "filter.all"],
+    ...market.groups.map((g): [string, string, TipId] => [g, groupShort(g), "filter.group"]),
+    ["pluang", "Pluang", "filter.pluang"],
+  ];
   return (
     <>
       <span className="phone-title">All assets</span>
       <div className="seg phone-asset-filters">
-        {groups.map(([g, label]) => (
-          <label key={g} className="seg-opt">
+        {groups.map(([g, label, id]) => (
+          <label key={g} className="seg-opt" {...tip(id)}>
             <input type="radio" name="grp-ph" checked={g === group} onChange={() => setGroup(g)} />
             {label}
           </label>

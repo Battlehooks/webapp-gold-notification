@@ -4,9 +4,11 @@ import { useApp } from "../appContext";
 import { PriceArea } from "../components/PriceArea";
 import { SignalTag } from "../components/SignalTag";
 import { SimulatorCard } from "../components/SimulatorCard";
+import { Term } from "../components/Tooltip";
 import { fmtJakarta, fmtJakartaTime, fmtPct, fmtPct1, fmtPctOrDash, fmtRp, fmtRpSigned, ordinal } from "../format";
 import { goldVsRupiahLines, lastPointTime, narrationFor, priceStr } from "../model";
 import { changeColor, SIG, type Signal } from "../signal";
+import { tip, type TipId } from "../tips";
 import { groupLabel } from "../useMarket";
 import { go } from "../useRoute";
 import { useDecomposition } from "../useDecomposition";
@@ -35,7 +37,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
   const asset = market.bySource[source];
   const back = (
     <div>
-      <button className="btn btn-ghost" onClick={onBack}>
+      <button className="btn btn-ghost" onClick={onBack} {...tip(phone ? "nav.back" : "nav.backOverview")}>
         <i className="ph ph-arrow-left" />
         {phone ? "Back" : "Overview"}
       </button>
@@ -61,14 +63,16 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
     (asset.loading ? "Loading…" : "No price history yet — the signal appears once market-data has collected some.");
 
   const prevPct = run?.stats[source]?.pct_rank_30d;
-  const statCards = [
+  const statCards: { label: string; value: string; note: string; tip: TipId }[] = [
     {
       label: "30d range",
+      tip: "stat.range",
       value: stats ? fmtRp(stats.min_30d) : "—",
       note: stats ? `to ${priceStr(asset, stats.max_30d)}` : "",
     },
     {
       label: "Percentile (30d)",
+      tip: "stat.percentile",
       value: stats?.pct_rank_30d != null ? ordinal(stats.pct_rank_30d) : "—",
       note:
         run && prevPct != null && prevPct !== stats?.pct_rank_30d
@@ -77,16 +81,19 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
     },
     {
       label: "vs 30d average",
+      tip: "stat.vsAverage",
       value: fmtPctOrDash(stats?.price_vs_avg30_pct),
       note: "",
     },
     {
       label: "RSI 14",
+      tip: "stat.rsi",
       value: stats?.rsi_14 != null ? stats.rsi_14.toFixed(1) : "—",
       note: "",
     },
     {
       label: "Momentum (7d)",
+      tip: "stat.momentum",
       value: stats?.momentum ? MOMENTUM_LABEL[stats.momentum] ?? "—" : "—",
       note:
         stats?.rsi_14_delta_7d != null
@@ -95,11 +102,13 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
     },
     {
       label: "Trend (50d)",
+      tip: "stat.trend",
       value: stats?.trend ? TREND_LABEL[stats.trend] ?? "—" : "—",
       note: stats?.price_vs_sma50_pct != null ? `${fmtPct1(stats.price_vs_sma50_pct)} vs 50d avg` : "",
     },
     {
       label: "Long-term (200d)",
+      tip: "stat.longTrend",
       value: stats?.long_trend ? TREND_LABEL[stats.long_trend] ?? "—" : "—",
       note:
         stats?.long_trend === "down"
@@ -110,6 +119,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
     },
     {
       label: "MACD",
+      tip: "stat.macd",
       value: stats?.macd_hist_pct != null ? fmtPct(stats.macd_hist_pct) : "—",
       note:
         stats?.macd_hist_pct != null
@@ -120,6 +130,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
     },
     {
       label: "Volatility (14d)",
+      tip: "stat.volatility",
       value: stats?.atr_pct_14 != null ? `${stats.atr_pct_14.toFixed(1)}%` : "—",
       note: "avg daily move",
     },
@@ -142,7 +153,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
   const rangeSeg = (
     <div className="seg" style={phone ? { display: "flex" } : undefined}>
       {RANGES.map((r) => (
-        <label key={r} className="seg-opt" style={phone ? { flex: 1, justifyContent: "center" } : undefined}>
+        <label key={r} className="seg-opt" style={phone ? { flex: 1, justifyContent: "center" } : undefined} {...tip("chart.range")}>
           <input type="radio" name={phone ? "rng-ph" : "rng-web"} checked={range === r} onChange={() => setRange(r)} />
           {r}D
         </label>
@@ -151,7 +162,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
   );
   const why = (
     <div className={phone ? "card" : "card elev-sm"} style={{ padding: phone ? 14 : 18, gap: phone ? 8 : 10 }}>
-      <div className="card-kicker">{stats ? `Why ${stats.signal}` : "Signal"}</div>
+      <div className="card-kicker">{stats ? <Term id="why.title">{`Why ${stats.signal}`}</Term> : "Signal"}</div>
       <p className="why-text" style={{ fontSize: phone ? 14 : 15 }}>
         {reason}
       </p>
@@ -161,7 +172,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
   const gvrLines = goldVsRupiahLines(decomp);
   const goldVsRupiah = gvrLines.length > 0 && (
     <div className={phone ? "card" : "card elev-sm"} style={{ padding: phone ? 14 : 18, gap: phone ? 8 : 10 }}>
-      <div className="card-kicker">Gold vs rupiah</div>
+      <div className="card-kicker"><Term id="goldVsRupiah.title">Gold vs rupiah</Term></div>
       {gvrLines.map((line) => (
         <p key={line.window} className="why-text" style={{ fontSize: phone ? 14 : 15 }}>
           {line.text}
@@ -171,7 +182,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
   );
   const votes = (
     <div className={phone ? "card" : "card elev-sm"} style={{ padding: phone ? 14 : 18, gap: phone ? 10 : 12 }}>
-      <div className="card-kicker">Model votes</div>
+      <div className="card-kicker"><Term id="votes.title">Model votes</Term></div>
       {stats ? (
         <div className={phone ? "vote-row vote-row-phone" : "vote-row"}>
           <span style={{ color: "var(--color-neutral-300)" }}>Rule signal</span>
@@ -198,7 +209,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         {asset.meta.unit_suffix}
       </span>
       {pos.pl != null && (
-        <span style={{ fontSize: phone ? 13 : 14, color: changeColor(pos.pl) }}>{fmtRpSigned(pos.pl)} unrealised</span>
+        <span style={{ fontSize: phone ? 13 : 14, color: changeColor(pos.pl) }}>{fmtRpSigned(pos.pl)} <Term id="holdings.pl">unrealised</Term></span>
       )}
     </div>
   );
@@ -211,7 +222,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 15, fontWeight: 500 }}>{name}</span>
             <span className="phone-big">{priceStr(asset)}</span>
-            <span style={{ fontSize: 13, color: changeColor(d7) }}>{fmtPctOrDash(d7)} · 7d</span>
+            <span style={{ fontSize: 13, color: changeColor(d7) }}>{fmtPctOrDash(d7)} · <Term id="col.change7d">7d</Term></span>
           </div>
           <SignalTag signal={stats?.signal} loading={asset.loading} size="md" />
         </div>
@@ -222,7 +233,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
           {statCards.map((s) => (
             <div key={s.label} className="card" style={{ padding: "10px 12px", gap: 0 }}>
               <span className="stat-label" style={{ fontSize: 10 }}>
-                {s.label}
+                <Term id={s.tip}>{s.label}</Term>
               </span>
               <span style={{ fontSize: 17, fontWeight: 500 }}>{s.value}</span>
             </div>
@@ -232,7 +243,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         {goldVsRupiah}
         {votes}
         {position}
-        <button className="btn btn-primary" onClick={() => openAsk(askQuestion)}>
+        <button className="btn btn-primary" onClick={() => openAsk(askQuestion)} {...tip("ask.about")}>
           <i className="ph ph-sparkle" />
           Ask about {name}
         </button>
@@ -247,21 +258,21 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <h3 style={{ margin: 0 }}>{name}</h3>
-            <button className="tag tag-neutral tag-btn" onClick={() => go("/")}>
+            <button className="tag tag-neutral tag-btn" onClick={() => go("/")} {...tip("nav.backOverview")}>
               {groupLabel(asset.group)}
             </button>
             {pos && <span className="tag tag-accent">Owned</span>}
           </div>
           <div className="pf-value-row">
             <span className="detail-price">{priceStr(asset)}</span>
-            <span style={{ fontSize: 15, color: changeColor(d7) }}>{fmtPctOrDash(d7)} · 7d</span>
+            <span style={{ fontSize: 15, color: changeColor(d7) }}>{fmtPctOrDash(d7)} · <Term id="col.change7d">7d</Term></span>
           </div>
           <span className="meta-text">
             Live rule signal{last ? ` · last price ${fmtJakarta(last)}` : ""}
           </span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button className="btn btn-secondary" onClick={() => openAsk(askQuestion)}>
+          <button className="btn btn-secondary" onClick={() => openAsk(askQuestion)} {...tip("ask.about")}>
             <i className="ph ph-sparkle" />
             Ask about {name}
           </button>
@@ -275,7 +286,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
           {stats && (
             <span className="avg-legend">
               <span />
-              30d average
+              <Term id="chart.average">30d average</Term>
             </span>
           )}
         </div>
@@ -287,7 +298,7 @@ export function AssetDetail({ source, phone, onBack }: { source: string; phone?:
       <div className="stat-grid">
         {statCards.map((s) => (
           <div key={s.label} className="card elev-sm" style={{ padding: "12px 14px", gap: 2 }}>
-            <span className="stat-label">{s.label}</span>
+            <span className="stat-label"><Term id={s.tip}>{s.label}</Term></span>
             <span className="stat-value">{s.value}</span>
             <span className="meta-text">{s.note}</span>
           </div>
@@ -312,23 +323,23 @@ function EvidenceLine({ evidence, signal, source }: { evidence: SignalEvidence; 
     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {h ? (
         <span className="meta-text">
-          Backtest since {h.window.from.slice(0, 4)}: {h.samples} {signal} days · {h.up_rate}% up
-          after 30d · median {h.median}% · any day {h.baseline.up_rate}%
+          <Term id="why.backtest">Backtest</Term> since {h.window.from.slice(0, 4)}: {h.samples} {signal} days · {h.up_rate}% up
+          after 30d · median {h.median}% · <Term id="track.anyDay">any day</Term> {h.baseline.up_rate}%
         </span>
       ) : (
         <span className="meta-text">{evidence.historical_note}</span>
       )}
       {live.sufficient ? (
         <span className="meta-text">
-          Live since {live.since}: {live.samples} closed · {live.up_rate}% up
-          {live.baseline ? ` · any day ${live.baseline.up_rate}%` : ""}
+          <Term id="track.live">Live</Term> since {live.since}: {live.samples} <Term id="track.closedDays">closed</Term> · {live.up_rate}% up
+          {live.baseline ? <> · <Term id="track.anyDay">any day</Term> {live.baseline.up_rate}%</> : ""}
         </span>
       ) : (
         <span className="meta-text">
-          Live record: collecting 30d windows ({live.samples}/{live.needed}).
+          <Term id="track.live">Live record</Term>: collecting 30d windows ({live.samples}/{live.needed}).
         </span>
       )}
-      <a className="evidence-link" href={`#/track-record/${encodeURIComponent(source)}`}>
+      <a className="evidence-link" href={`#/track-record/${encodeURIComponent(source)}`} {...tip("why.trackRecord")}>
         Full track record
       </a>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../appContext";
 import { fmtJakarta } from "../format";
+import { tip } from "../tips";
 import { groupLabel } from "../useMarket";
 
 function introText(runs: ReturnType<typeof useApp>["market"]["runs"], groups: string[]): string {
@@ -54,7 +55,7 @@ export function AskThread({ chips, phone }: { chips: string[]; phone?: boolean }
       </div>
       <div className={phone ? "ask-chips ask-chips-phone" : "ask-chips"}>
         {chips.map((c) => (
-          <button key={c} className="btn btn-secondary ask-chip" disabled={ask.pending} onClick={() => ask.ask(c)}>
+          <button key={c} className="btn btn-secondary ask-chip" disabled={ask.pending} onClick={() => ask.ask(c)} {...tip("ask.chip")}>
             {c}
           </button>
         ))}
@@ -74,7 +75,7 @@ export function AskThread({ chips, phone }: { chips: string[]; phone?: boolean }
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
-        <button className="btn btn-primary btn-icon" type="submit" aria-label="Send" disabled={ask.pending}>
+        <button className="btn btn-primary btn-icon" type="submit" aria-label="Send" disabled={ask.pending} {...tip("ask.send")}>
           <i className="ph ph-paper-plane-right" />
         </button>
       </form>
@@ -101,7 +102,7 @@ export function AskPanel({ open, onClose, chips }: { open: boolean; onClose: () 
             <i className="ph ph-sparkle" style={{ color: "var(--color-accent)" }} />
             Ask about your assets
           </span>
-          <button className="btn btn-secondary btn-icon" onClick={onClose} aria-label="Close">
+          <button className="btn btn-secondary btn-icon" onClick={onClose} aria-label="Close" {...tip("ask.close")}>
             <i className="ph ph-x" />
           </button>
         </div>

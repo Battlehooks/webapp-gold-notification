@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory } from "../api";
 import { fmtJakarta, fmtPctOrDash } from "../format";
 import { changeColor } from "../signal";
+import { tip } from "../tips";
 import { formatWatchlistPrice, savedFavorites, splitByPrice, useWatchlist, watchlistPrices } from "../useWatchlist";
 import { Sparkline } from "./Sparkline";
 import { UnpricedToggle } from "./UnpricedToggle";
@@ -21,7 +22,7 @@ export function WatchlistAssetRows({ phone = false, showSignal = false }: { phon
   const state = error ? (
     <div className="overview-assets-status" role="alert">
       Pluang assets could not load.
-      <button type="button" className="btn btn-secondary" onClick={retry}>Retry</button>
+      <button type="button" className="btn btn-secondary" onClick={retry} {...tip("retry")}>Retry</button>
     </div>
   ) : !assets ? <p role="status">Loading Pluang assets…</p>
     : assets.length === 0 ? <p role="status">No Pluang assets available.</p> : null;

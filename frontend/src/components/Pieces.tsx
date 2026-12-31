@@ -3,20 +3,21 @@ import { useApp } from "../appContext";
 import { fmtPctOrDash, fmtRp, fmtRpSigned } from "../format";
 import { priceStr, type Change, type Position } from "../model";
 import { changeColor } from "../signal";
+import { tip } from "../tips";
 import type { Asset } from "../useMarket";
 import { assetPath, go } from "../useRoute";
 import { SignalTag } from "./SignalTag";
 
 export function HoldingTile({ p, phone }: { p: Position; phone?: boolean }) {
   return (
-    <button className={phone ? "holding-tile holding-tile-phone" : "holding-tile"} onClick={() => go(assetPath(p.asset.source))}>
+    <button className={phone ? "holding-tile holding-tile-phone" : "holding-tile"} onClick={() => go(assetPath(p.asset.source))} {...tip("assets.open")}>
       <span className="holding-tile-head">
         <span className="holding-tile-name">{p.asset.meta.display}</span>
-        <SignalTag signal={p.asset.stats?.signal} loading={p.asset.loading} size="xs" />
+        <SignalTag signal={p.asset.stats?.signal} loading={p.asset.loading} size="xs" inert />
       </span>
       <span className="holding-tile-qty">{p.qtyStr}</span>
       <span className="holding-tile-value">{p.value == null ? "—" : fmtRp(p.value)}</span>
-      <span className="holding-tile-pl" style={{ color: changeColor(p.pl) }}>
+      <span className="holding-tile-pl" style={{ color: changeColor(p.pl) }} {...(p.pl != null ? tip("holdings.pl") : {})}>
         {p.pl == null ? "no price yet" : fmtRpSigned(p.pl)}
       </span>
     </button>
@@ -29,7 +30,7 @@ export function HoldingsEmpty() {
     <div className="holdings-empty">
       <i className="ph ph-wallet" />
       <span>Add what you hold to see its value, 7-day change and unrealised P/L here.</span>
-      <button className="btn btn-primary" onClick={openHoldings}>
+      <button className="btn btn-primary" onClick={openHoldings} {...tip("holdings.add")}>
         <i className="ph ph-plus" />
         Add holdings
       </button>
@@ -65,7 +66,7 @@ export function AssetListRow({ a, owned }: { a: Asset; owned?: boolean }) {
         <span className="asset-list-price">{priceStr(a)}</span>
       </span>
       <span style={{ fontSize: 13, color: changeColor(d7) }}>{fmtPctOrDash(d7)}</span>
-      <SignalTag signal={a.stats?.signal} loading={a.loading} />
+      <SignalTag signal={a.stats?.signal} loading={a.loading} inert />
     </button>
   );
 }

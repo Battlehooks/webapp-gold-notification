@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "../appContext";
 import { fmtRp } from "../format";
 import { holdingUnit, type Holding } from "../holdings";
+import { tip } from "../tips";
 import { groupLabel } from "../useMarket";
 
 interface Row {
@@ -69,7 +70,7 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
         {signedIn && lots.length === 0 && rows.length === 0 && guestLots.length > 0 && (
           <button className="btn btn-secondary" onClick={() => setRows(
             guestLots.map(({ source, qty, avg }) => ({ source, qty: String(qty), avg: String(avg) }))
-          )}>Import holdings from this browser</button>
+          )} {...tip("holdings.import")}>Import holdings from this browser</button>
         )}
 
         {rows.length === 0 && <div className="text-muted" style={{ fontSize: 13 }}>No holdings yet.</div>}
@@ -98,7 +99,7 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
                 <label htmlFor={`hd-qty-${i}`}>Quantity ({unit})</label>
                 <input id={`hd-qty-${i}`} className="input" inputMode="decimal" value={r.qty} onChange={(e) => update(i, { qty: e.target.value })} />
               </div>
-              <div className="field">
+              <div className="field" {...tip("holdings.avgCost")}>
                 <label htmlFor={`hd-avg-${i}`}>Avg cost (Rp/{unit})</label>
                 <input id={`hd-avg-${i}`} className="input" inputMode="numeric" value={r.avg} onChange={(e) => update(i, { avg: e.target.value })} />
               </div>
@@ -106,6 +107,7 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
                 className="btn btn-secondary btn-icon holding-remove"
                 aria-label="Remove"
                 onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+                {...tip("holdings.removeRow")}
               >
                 <i className="ph ph-trash" />
               </button>
@@ -126,7 +128,7 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
 
         {nextSource && (
           <div>
-            <button className="btn btn-ghost" onClick={() => setRows((rs) => [...rs, { source: nextSource, qty: "", avg: "" }])}>
+            <button className="btn btn-ghost" onClick={() => setRows((rs) => [...rs, { source: nextSource, qty: "", avg: "" }])} {...tip("holdings.addRow")}>
               <i className="ph ph-plus" />
               Add purchase
             </button>
@@ -135,10 +137,10 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
         {error && <div className="form-error" role="alert">{error}</div>}
 
         <div className="dialog-actions">
-          <button className="btn btn-secondary" onClick={onClose}>
+          <button className="btn btn-secondary" onClick={onClose} {...tip("holdings.cancel")}>
             Cancel
           </button>
-          <button className="btn btn-primary" disabled={saving} onClick={save}>
+          <button className="btn btn-primary" disabled={saving} onClick={save} {...tip("holdings.save")}>
             {saving ? "Saving?" : "Save"}
           </button>
         </div>
