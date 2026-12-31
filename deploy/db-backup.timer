@@ -1,0 +1,11 @@
+[Unit]
+Description=Run backup-db daily around 19:30 UTC (02:30 in Jakarta)
+
+[Timer]
+OnCalendar=*-*-* 19:30:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+Unit=db-backup.service
+
+[Install]
+WantedBy=timers.target
