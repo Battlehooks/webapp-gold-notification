@@ -280,31 +280,34 @@ function LiveCard({ labels, horizon, minLive }: { labels: TrackRecordLabel[]; ho
 
 function LiveRow({ label, horizon, minLive }: { label: TrackRecordLabel; horizon: number; minLive: number }) {
   const live: TrackRecordLive = label.live;
-  if (live.samples === 0) {
-    return (
-      <div className="track-live-row">
-        <SignalTag signal={label.signal} size="xs" />
-        <span className="meta-text">
-          Collecting: first {horizon}-day result {live.first_scorable_on ? `on ${live.first_scorable_on}` : "pending"}.
-        </span>
-      </div>
-    );
-  }
-  const base = live.baseline;
-  const upText = live.up_rate == null ? "—" : pct(live.up_rate);
-  const medianText = live.median == null ? "—" : fmtPct1(live.median);
-  return (
-    <div className="track-live-row">
-      <SignalTag signal={label.signal} size="xs" />
+  let body;
+  if (!live.sufficient) {
+    let collecting: string;
+    if (live.samples > 0) {
+      collecting = `Collecting: ${live.samples} closed ${live.samples === 1 ? "day" : "days"} so far. Results appear after ${minLive}.`;
+    } else if (live.first_scorable_on) {
+      collecting = `Collecting: first ${horizon}-day result on ${live.first_scorable_on}.`;
+    } else {
+      collecting = `No ${label.signal} call to score yet.`;
+    }
+    body = <span className="meta-text">{collecting}</span>;
+  } else {
+    const base = live.baseline;
+    const upText = live.up_rate == null ? "—" : pct(live.up_rate);
+    const medianText = live.median == null ? "—" : fmtPct1(live.median);
+    body = (
       <span>
         {label.signal} days were followed by a {horizon}-day gain {upText} of the time
         {base && live.up_rate != null ? `, versus ${pct(base.up_rate)} for any day` : ""}. {live.samples} closed days;
         median {medianText}
         {base ? `, versus ${fmtPct1(base.median)} for any day` : ""}.
-        {!live.sufficient && (
-          <span className="meta-text"> Too few closed days to judge yet (minimum {minLive}).</span>
-        )}
       </span>
+    );
+  }
+  return (
+    <div className="track-live-row">
+      <SignalTag signal={label.signal} size="xs" />
+      {body}
     </div>
   );
 }
