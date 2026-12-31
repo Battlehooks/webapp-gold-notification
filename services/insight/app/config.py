@@ -43,6 +43,12 @@ RESPONDER_MAX_TOOL_ROUNDS = int(os.environ.get("RESPONDER_MAX_TOOL_ROUNDS", "3")
 RESPONDER_CHAT_HISTORY_TURNS = int(os.environ.get("RESPONDER_CHAT_HISTORY_TURNS", "8"))
 ANALYSIS_RUNS_KEEP_PER_GROUP = int(os.environ.get("ANALYSIS_RUNS_KEEP_PER_GROUP", "20"))
 
+# /chat is the only LLM-backed endpoint reachable through Caddy, so it gets two caps:
+# per client within a window, and a total per UTC day. Counters live in memory (see rate_limit.py).
+CHAT_RATE_LIMIT_PER_CLIENT = int(os.environ.get("CHAT_RATE_LIMIT_PER_CLIENT", "10"))
+CHAT_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("CHAT_RATE_LIMIT_WINDOW_SECONDS", "600"))
+CHAT_RATE_LIMIT_PER_DAY = int(os.environ.get("CHAT_RATE_LIMIT_PER_DAY", "300"))
+
 # Both optional -- news.py fails soft (empty results) when either is unset.
 GNEWS_API_KEY = os.environ.get("GNEWS_API_KEY", "")
 TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
