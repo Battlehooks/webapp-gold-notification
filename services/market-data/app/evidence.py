@@ -90,7 +90,7 @@ def _daily_prices(conn, source: str, since: str) -> tuple[dict[str, float], dict
     as signals.load_daily_frame. Sell is the entry side, buyback the exit."""
     sells: dict[str, float] = {}
     buybacks: dict[str, float] = {}
-    for row in db.prices_since(conn, source, since):
+    for row in db.daily_prices_since(conn, source, since):
         day = str(row["fetched_at"])[:10]
         sells[day] = float(row["sell"])
         buybacks[day] = float(row["buyback"])
