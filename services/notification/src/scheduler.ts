@@ -51,10 +51,25 @@ async function checkSuddenMove(): Promise<void> {
   }
 }
 
+/** Skips a tick while the previous run is still going, so a slow job cannot
+ * overlap itself and send duplicate alerts. Errors are logged, never thrown. */
+export function noOverlap(name: string, job: () => Promise<void>): () => Promise<void> {
+  let running = false;
+  return async () => {
+    if (running) return;
+    running = true;
+    try {
+      await job();
+    } catch (err) {
+      console.error(`${name} failed`, err);
+    } finally {
+      running = false;
+    }
+  };
+}
+
 function every(expr: string, name: string, job: () => Promise<void>): void {
-  cron.schedule(expr, () => {
-    job().catch((err) => console.error(`${name} failed`, err));
-  });
+  cron.schedule(expr, noOverlap(name, job));
 }
 
 export function start(): void {
