@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { accounts, type Account } from "../accounts";
+import { tip } from "../tips";
 
 interface Props {
   account: Account | null;
@@ -70,7 +71,7 @@ export function AccountDialog({ account, onChange, onClose, refresh }: Props) {
             <button type="button" className="btn btn-ghost account-switch" disabled={pending} onClick={() => {
               setMode(registering ? "login" : "register");
               setError("");
-            }}>
+            }} {...tip("account.switch")}>
               {registering ? "Already have an account? Sign in" : "Create an account"}
             </button>
           </>
@@ -78,7 +79,7 @@ export function AccountDialog({ account, onChange, onClose, refresh }: Props) {
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="dialog-actions">
           <button type="button" className="btn btn-secondary" disabled={pending} onClick={onClose}>Close</button>
-          <button className="btn btn-primary" disabled={pending}>
+          <button className="btn btn-primary" disabled={pending} {...(account ? tip("account.signOut") : {})}>
             {pending ? "Please wait…" : account ? "Sign out" : title}
           </button>
         </div>

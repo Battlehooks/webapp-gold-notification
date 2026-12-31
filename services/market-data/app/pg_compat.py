@@ -17,8 +17,10 @@ Connections come from a small per-process pool: connect() checks one out,
 close() returns it. Every caller already closes in a `finally`, so a request
 costs no new TLS handshake to the database.
 
-This file is identical in market-data, insight and agent -- each service
-keeps its own copy rather than sharing code, same as everything else here.
+Each service keeps its own copy of this file rather than sharing code. The
+market-data copy waits up to _POOL_WAIT_SECONDS for a free connection and then
+raises ServiceBusy, which main.py turns into a 503. The insight and agent copies
+do not wait: when the pool is full they raise psycopg2's PoolError at once.
 """
 from __future__ import annotations
 
@@ -31,7 +33,11 @@ import psycopg2
 import psycopg2.extras
 import psycopg2.pool
 
+from app.busy import ServiceBusy
+
 _POOL_MAX = 10
+_POOL_IDLE = 3  # idle connections kept, so a burst does not reconnect per request
+_POOL_WAIT_SECONDS = 5.0  # how long a request waits for a free connection
 
 _INSERT_RE = re.compile(r"^\s*INSERT\s+INTO\s+(\w+)", re.IGNORECASE)
 _DATETIME_NOW_RE = re.compile(r"datetime\(\s*'now'\s*,\s*\?\s*\)", re.IGNORECASE)
@@ -120,31 +126,61 @@ class _Pool:
         self._ready = False
         self._lock = threading.Lock()
         self._configured = weakref.WeakSet()  # server connections already pointed at the schema
+        # One permit per connection: a caller waits here instead of psycopg2 raising PoolError.
+        self._permits = threading.BoundedSemaphore(_POOL_MAX)
         self._pool = psycopg2.pool.ThreadedConnectionPool(1, _POOL_MAX, url, connect_timeout=15)
+        # minconn is how many idle connections putconn keeps; more are still opened on demand.
+        self._pool.minconn = _POOL_IDLE
 
     def getconn(self):
+        if not self._permits.acquire(timeout=_POOL_WAIT_SECONDS):
+            raise ServiceBusy("database connections are all in use, try again shortly")
+        try:
+            return self._checkout()
+        except BaseException:
+            self._permits.release()
+            raise
+
+    def _checkout(self):
         raw = self._pool.getconn()
         if raw not in self._configured:
             # First use of this server connection: point it at this service's
             # schema. Autocommit, so every statement commits on its own like
             # the SQLite code expects.
-            raw.autocommit = True
-            with raw.cursor() as cur:
-                if self._ddl is None:
-                    cur.execute("SET default_transaction_read_only TO on")
-                elif not self._ready:
-                    with self._lock:
-                        if not self._ready:
-                            cur.execute(f"CREATE SCHEMA IF NOT EXISTS {self.schema}")
-                            cur.execute(f"SET search_path TO {self.schema}")
-                            cur.execute(self._ddl)
-                            self._ready = True
-                cur.execute(f"SET search_path TO {self.schema}")
+            try:
+                raw.autocommit = True
+                with raw.cursor() as cur:
+                    if self._ddl is None:
+                        cur.execute("SET default_transaction_read_only TO on")
+                    elif not self._ready:
+                        with self._lock:
+                            if not self._ready:
+                                cur.execute(f"CREATE SCHEMA IF NOT EXISTS {self.schema}")
+                                cur.execute(f"SET search_path TO {self.schema}")
+                                cur.execute(self._ddl)
+                                self._ready = True
+                    cur.execute(f"SET search_path TO {self.schema}")
+            except BaseException:
+                # A connection that cannot be configured is not reused.
+                self._pool.putconn(raw, close=True)
+                raise
             self._configured.add(raw)
         return raw
 
     def putconn(self, raw, broken: bool = False) -> None:
-        self._pool.putconn(raw, close=broken or bool(raw.closed))
+        try:
+            self._pool.putconn(raw, close=broken or bool(raw.closed))
+        finally:
+            self._permits.release()
+
+    def replace(self, raw):
+        """Swap a dead connection for a fresh one. The caller keeps its permit."""
+        try:
+            self._pool.putconn(raw, close=True)
+            return self._checkout()
+        except BaseException:
+            self._permits.release()
+            raise
 
 
 _pools: dict[tuple[str, str, bool], _Pool] = {}
@@ -162,7 +198,8 @@ class PgConnection:
         self._used = False
 
     def _run(self, sql: str, params):
-        for attempt in (1, 2):
+        attempts = _POOL_IDLE + 2
+        for attempt in range(1, attempts + 1):
             cur = self._raw.cursor(cursor_factory=psycopg2.extras.DictCursor)
             try:
                 cur.execute(sql, params)
@@ -170,12 +207,14 @@ class PgConnection:
                 return cur
             except (psycopg2.OperationalError, psycopg2.InterfaceError):
                 # A pooled connection the server dropped while idle fails on
-                # its first statement. Nothing has run on it yet, so swap in a
-                # fresh one and retry once; any later failure is real.
-                if self._used or attempt == 2:
+                # its first statement, and several idle ones can be stale at
+                # once. Nothing has run on this one yet, so swap it and retry.
+                # After the first retry, only a connection that is really
+                # closed gets another try.
+                if self._used or attempt == attempts or (attempt >= 2 and not self._raw.closed):
                     raise
-                self._pool.putconn(self._raw, broken=True)
-                self._raw = self._pool.getconn()
+                raw, self._raw = self._raw, None
+                self._raw = self._pool.replace(raw)
 
     def cursor(self) -> _PgCursor:
         return _PgCursor(self)
@@ -191,8 +230,8 @@ class PgConnection:
 
     def close(self) -> None:
         if self._raw is not None:
-            self._pool.putconn(self._raw)
-            self._raw = None
+            raw, self._raw = self._raw, None
+            self._pool.putconn(raw)
 
 
 def connect(url: str, schema: str, ddl: str | None, id_tables: set[str]) -> PgConnection:

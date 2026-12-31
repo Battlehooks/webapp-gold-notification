@@ -91,6 +91,8 @@ load_env_config() {
       export SITE_ADDRESS=${SITE_ADDRESS:-"gold.battlehooks.web.id, 43-133-145-183.sslip.io"}
       CI_PUBLIC_HOST=${SITE_ADDRESS%%,*}
       CI_PUBLIC_HOST=${CI_PUBLIC_HOST//[[:space:]]/}
+      # SITE_ADDRESS may list several hosts for Caddy; the account API takes one origin.
+      export PUBLIC_ORIGIN=${PUBLIC_ORIGIN:-https://$CI_PUBLIC_HOST}
       ;;
     *) ci_die "unknown environment '$1' (expected staging or prod)" ;;
   esac
@@ -169,6 +171,17 @@ check_schemas() { # env
   done
   if ((bad)); then return 1; fi
   return 0
+}
+
+# Rendered compose config on stdin: ACCOUNT_ORIGIN must be one origin. Notification
+# crashes at startup on anything else, and so would the rollback.
+check_account_origin() {
+  local value
+  value=$(sed -n -E 's/^[[:space:]]*ACCOUNT_ORIGIN:[[:space:]]*//p' | tr -d "\"'")
+  if [[ ! $value =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+    ci_log "ACCOUNT_ORIGIN '$value' is not a single origin" >&2
+    return 1
+  fi
 }
 
 # Is this git tree in the list of trees that passed staging?
@@ -427,7 +440,9 @@ prune_rollback_tags() {
 
 # Runs with the checkout at NEW_SHA and the services in SERVICES.
 swap_and_verify() {
-  local stamp svc cid img rollback_ref up_list=()
+  local stamp svc cid img rollback_ref config up_list=()
+  config=$(ci_compose config) || fail_before_swap "docker compose config failed on the new checkout"
+  check_account_origin <<<"$config" || fail_before_swap "set PUBLIC_ORIGIN to the public https origin"
   stamp=$(date -u +%Y%m%d-%H%M)
   PREV_SVC=()
   PREV_IMG=()

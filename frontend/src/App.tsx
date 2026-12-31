@@ -8,6 +8,7 @@ import { AccountDialog } from "./components/AccountDialog";
 import { AlertsDialog } from "./components/AlertsDialog";
 import { AskPanel } from "./components/AskPanel";
 import { HoldingsDialog } from "./components/HoldingsDialog";
+import { Term, TooltipLayer } from "./components/Tooltip";
 import { fmtJakarta } from "./format";
 import { mergeLots, saveHoldings, useHoldingLots, type Holding } from "./holdings";
 import { holdingsContext, latestRunTime, OVERVIEW_CHIPS, positions as toPositions } from "./model";
@@ -21,6 +22,7 @@ import { useAsk } from "./useAsk";
 import { useIsPhone } from "./useIsPhone";
 import { useMarket } from "./useMarket";
 import { go, useRoute } from "./useRoute";
+import { tip } from "./tips";
 
 export default function App() {
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
@@ -76,7 +78,7 @@ export default function App() {
   }
 
   if (account === undefined) {
-    return <main className="app"><p role="status">Loading your dashboard?</p></main>;
+    return <main className="app"><p role="status">Loading your dashboard…</p></main>;
   }
 
   return (
@@ -84,6 +86,7 @@ export default function App() {
       <Dashboard key={account?.id ?? "guest"} account={account} saveLots={saveLots} openAccount={() => setAccountOpen(true)} />
       {accountOpen && <AccountDialog account={account} onChange={changeAccount}
         onClose={() => setAccountOpen(false)} refresh={refresh} />}
+      <TooltipLayer />
     </>
   );
 }
@@ -198,13 +201,13 @@ function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist
         <i className="ph ph-coins" />
         gold-notification
       </a>
-      <a href="#/" aria-current={page === "home" ? "page" : undefined}>
+      <a href="#/" aria-current={page === "home" ? "page" : undefined} {...tip("nav.overview")}>
         Overview
       </a>
-      <a href="#/watchlist" aria-current={page === "watchlist" ? "page" : undefined}>
+      <a href="#/watchlist" aria-current={page === "watchlist" ? "page" : undefined} {...tip("nav.watchlist")}>
         Watchlist
       </a>
-      <a href="#/track-record" aria-current={page === "track-record" ? "page" : undefined}>
+      <a href="#/track-record" aria-current={page === "track-record" ? "page" : undefined} {...tip("nav.trackRecord")}>
         Track record
       </a>
       {agentEnabled && (
@@ -213,17 +216,17 @@ function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist
         </a>
       )}
       <span className="meta-text">
-        {updated ? `Updated ${fmtJakarta(updated)}` : market.groups.every((g) => market.runs[g]) && market.groups.length ? "No runs yet" : ""}
+        {updated ? <Term id="nav.updated">{`Updated ${fmtJakarta(updated)}`}</Term> : market.groups.every((g) => market.runs[g]) && market.groups.length ? "No runs yet" : ""}
       </span>
-      {!signedIn && <button className="btn btn-secondary" onClick={onAlerts} aria-label={alertsOn ? "Alerts (on)" : "Alerts"}>
+      {!signedIn && <button className="btn btn-secondary" onClick={onAlerts} aria-label={alertsOn ? "Alerts (on)" : "Alerts"} {...tip("nav.alerts")}>
         <i className={alertsOn ? "ph-fill ph-bell-ringing" : "ph ph-bell"} />
         Alerts
       </button>}
-      <button className="btn btn-secondary" onClick={openAccount}>
+      <button className="btn btn-secondary" onClick={openAccount} {...tip(signedIn ? "nav.account" : "nav.signIn")}>
         <i className="ph ph-user-circle" aria-hidden="true" />
         {signedIn ? "Account" : "Sign in"}
       </button>
-      <button className="btn btn-primary" onClick={onAsk}>
+      <button className="btn btn-primary" onClick={onAsk} {...tip("nav.ask")}>
         <i className="ph ph-sparkle" />
         Ask AI
       </button>

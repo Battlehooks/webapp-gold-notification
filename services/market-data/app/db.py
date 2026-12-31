@@ -152,6 +152,35 @@ def recent_prices(conn: sqlite3.Connection, source: str, days: int = 30) -> list
     ).fetchall()
 
 
+def price_window(conn: sqlite3.Connection, source: str, days: int = 30) -> sqlite3.Row:
+    """Row count and first/last timestamp of the window recent_prices reads."""
+    return conn.execute(
+        "SELECT COUNT(*) AS n, MIN(fetched_at) AS first_at, MAX(fetched_at) AS last_at "
+        "FROM prices WHERE source = ? AND fetched_at >= datetime('now', ?)",
+        (source, f"-{int(days)} days"),
+    ).fetchone()
+
+
+def last_price_per_range(
+    conn: sqlite3.Connection, source: str, ranges: list[tuple[str, str]]
+) -> list[sqlite3.Row]:
+    """Newest row of each [lo, hi) range that has one, sorted by time. One
+    statement; the id tie-break keeps the last of rows sharing a timestamp."""
+    if not ranges:
+        return []
+    terms = []
+    params: list = []
+    for i, (lo, hi) in enumerate(ranges):
+        terms.append(
+            f"SELECT * FROM (SELECT sell, buyback, fetched_at FROM prices "
+            f"WHERE source = ? AND fetched_at >= ? AND fetched_at < ? "
+            f"ORDER BY fetched_at DESC, id DESC LIMIT 1) AS b{i}"
+        )
+        params.extend((source, lo, hi))
+    rows = conn.execute(" UNION ALL ".join(terms), params).fetchall()
+    return sorted(rows, key=lambda r: r["fetched_at"])
+
+
 def record_signal(conn: sqlite3.Connection, row: dict) -> bool:
     """Insert one daily signal snapshot, once per source per day. Returns True
     when the row was new; a repeated call is a no-op."""
@@ -183,5 +212,22 @@ def prices_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqli
     return conn.execute(
         "SELECT fetched_at, sell, buyback FROM prices WHERE source = ? AND fetched_at >= ? "
         "ORDER BY fetched_at",
+        (source, since),
+    ).fetchall()
+
+
+def daily_prices_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqlite3.Row]:
+    """The last row of each calendar day from prices_since, picked in SQL:
+    crypto logs every minute, and only the daily close is wanted. Rows sharing
+    the day's last timestamp all come back, highest id last."""
+    return conn.execute(
+        "SELECT p.fetched_at, p.sell, p.buyback FROM prices p "
+        "JOIN (SELECT source, MAX(fetched_at) AS last_at FROM prices "
+        "      WHERE source = ? AND fetched_at >= ? "
+        "      GROUP BY source, substr(fetched_at, 1, 10)) q "
+        # Joining on source too lets the index find each row; without it
+        # SQLite compares every row with every day.
+        "  ON p.source = q.source AND p.fetched_at = q.last_at "
+        "ORDER BY p.fetched_at, p.id",
         (source, since),
     ).fetchall()

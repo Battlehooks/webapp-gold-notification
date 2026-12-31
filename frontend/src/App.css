@@ -113,7 +113,7 @@
 .tag-btn:hover { background: var(--color-neutral-700); }
 .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .avg-legend { font-size: 12px; color: var(--color-neutral-400); display: flex; align-items: center; gap: 6px; }
-.avg-legend > span { width: 14px; border-top: 1px dashed var(--color-neutral-400); }
+.avg-legend > span:first-child { width: 14px; border-top: 1px dashed var(--color-neutral-400); }
 
 .chart-crosshair {
   position: absolute; top: 0; bottom: 0;
@@ -424,4 +424,38 @@
 @media (max-width: 640px) {
   .sim-input-wrap { flex: 1 1 130px; }
   .sim-gain { font-size: 22px; }
+}
+
+/* ── hover explanations ────────────────────────────────────── */
+.tip {
+  position: fixed; top: 0; left: 0; z-index: 50;
+  width: max-content; max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 11px; border-radius: var(--radius-md);
+  background: var(--color-neutral-900); color: var(--color-text);
+  box-shadow: var(--shadow-md);
+  font-size: 13px; line-height: 1.45; font-weight: 400; letter-spacing: normal;
+  text-transform: none; text-align: left; white-space: normal;
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.tip[data-open] {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity 80ms ease-out;
+}
+.tip[data-instant] { transition: none; }
+.tip[data-touch] { pointer-events: none; }
+/* Bridges the gap to the trigger so the pointer can cross onto the bubble. */
+.tip[data-open]::before { content: ""; position: absolute; z-index: -1; }
+.tip[data-open][data-side="top"]::before,
+.tip[data-open][data-side="bottom"]::before { inset: -6px 0; }
+.tip[data-open][data-side="left"]::before,
+.tip[data-open][data-side="right"]::before { inset: 0 -6px; }
+.term {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  text-underline-offset: 3px;
+}
+.tag.term { text-decoration: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tip[data-open] { transition: none; }
 }
