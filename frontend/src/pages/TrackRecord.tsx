@@ -56,8 +56,8 @@ export function TrackRecord({ source, phone, onBack }: { source?: string; phone?
       <p className="banner track-caveat" role="note">{CAVEAT}</p>
       {data && (
         <p className="meta-text">
-          Horizon: {data.horizon_days} days after each day the rule gave that label. Cost: {data.cost_bps} <Term id="track.bps">bps</Term> per round
-          trip, entry at the sell price and exit at the <Term id="sim.buyback">buyback price</Term>.
+          Horizon: {data.horizon_days} days after each day the rule gave that label. Cost: {data.cost_bps} <Term id="track.bps">bps</Term> when
+          buying and again when selling, entry at the sell price and exit at the <Term id="sim.buyback">buyback price</Term>.
         </p>
       )}
       {loading && <p role="status">Loading track record…</p>}

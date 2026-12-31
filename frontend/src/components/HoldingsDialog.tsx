@@ -141,7 +141,7 @@ export function HoldingsDialog({ onClose }: { onClose: () => void }) {
             Cancel
           </button>
           <button className="btn btn-primary" disabled={saving} onClick={save} {...tip("holdings.save")}>
-            {saving ? "Saving?" : "Save"}
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

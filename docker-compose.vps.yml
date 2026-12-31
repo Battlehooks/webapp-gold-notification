@@ -4,7 +4,9 @@
 #   SITE_ADDRESS=gold.example.com docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
 #
 # SITE_ADDRESS is the public hostname (its DNS must point at this server);
-# without a domain, <ip-with-dashes>.sslip.io works, e.g. 203-0-113-7.sslip.io.
+# with more than one ("a.example.com, b.example.com"), also set PUBLIC_ORIGIN to
+# the one origin people sign in on, e.g. https://a.example.com.
+# Without a domain, <ip-with-dashes>.sslip.io works, e.g. 203-0-113-7.sslip.io.
 # Only port 443 is published publicly -- port 80 may belong to another web
 # server, so Caddy proves domain ownership over 443 (TLS-ALPN). The services'
 # own ports are bound to 127.0.0.1 for debugging from the VPS only.
@@ -26,7 +28,7 @@ services:
     <<: *restart
     environment:
       ACCOUNT_TRUST_PROXY: "true"
-      ACCOUNT_ORIGIN: https://${SITE_ADDRESS:?set SITE_ADDRESS to the public hostname}
+      ACCOUNT_ORIGIN: ${PUBLIC_ORIGIN:-https://${SITE_ADDRESS:?set SITE_ADDRESS to the public hostname}}
     ports: !override
       - "127.0.0.1:3000:3000"
 

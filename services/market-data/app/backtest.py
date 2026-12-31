@@ -233,7 +233,7 @@ def render_report(summary: dict) -> str:
         "regenerate it when the fixture, the cost model or the rule changes.",
         "",
         f"Fixture: `tests/fixtures/daily_closes.csv.gz`, sha256 `{summary['fixture_sha256']}`.",
-        f"Cost: {summary['cost_bps']:g} bps per round trip. Warm-up: "
+        f"Cost: {summary['cost_bps']:g} bps per side. Warm-up: "
         f"{summary['warmup_days']} days. Tail threshold: "
         f"{summary['tail_threshold_pct']:g}%.",
         "",
