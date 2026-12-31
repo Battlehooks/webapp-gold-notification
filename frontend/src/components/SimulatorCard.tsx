@@ -4,8 +4,10 @@ import type { SimFanPoint, SimWindow } from "../api";
 import { fmtPct1, fmtRp, fmtRpSigned } from "../format";
 import { holdingUnit } from "../holdings";
 import { changeColor } from "../signal";
+import { tip } from "../tips";
 import type { Asset } from "../useMarket";
 import { useSimulation } from "../useSimulation";
+import { Term } from "./Tooltip";
 
 const HORIZONS = [7, 30, 90] as const;
 type Mode = "buy" | "hold";
@@ -74,7 +76,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
   const horizonSeg = (
     <div className="seg" role="group" aria-label="Holding period">
       {HORIZONS.map((h) => (
-        <label key={h} className="seg-opt">
+        <label key={h} className="seg-opt" {...tip("sim.horizon")}>
           <input
             type="radio"
             name={`sim-horizon-${asset.source}`}
@@ -91,7 +93,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
     <div className={phone ? "card sim-card" : "card elev-sm sim-card"}>
       <div className="card-head">
         <div>
-          <div className="card-kicker">What if?</div>
+          <div className="card-kicker"><Term id="sim.title">What if?</Term></div>
           <span className="sim-sub">
             {mode === "buy" ? "Buy now, sell later" : "Already hold, sell later"} · {horizon} days
           </span>
@@ -100,11 +102,11 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
       </div>
 
       <div className="seg sim-modes" role="group" aria-label="Simulation mode">
-        <label className="seg-opt">
+        <label className="seg-opt" {...tip("sim.buy")}>
           <input type="radio" name={`sim-mode-${asset.source}`} checked={mode === "buy"} onChange={() => setMode("buy")} />
           Buy now
         </label>
-        <label className="seg-opt">
+        <label className="seg-opt" {...tip("sim.hold")}>
           <input type="radio" name={`sim-mode-${asset.source}`} checked={mode === "hold"} onChange={() => setMode("hold")} />
           I already hold
         </label>
@@ -112,11 +114,11 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
 
       <div className="sim-controls">
         <div className="seg" role="group" aria-label="Amount unit">
-          <label className="seg-opt">
+          <label className="seg-opt" {...tip("sim.byRupiah")}>
             <input type="radio" name={`sim-basis-${asset.source}`} checked={basis === "rp"} onChange={() => switchBasis("rp")} />
             Rp
           </label>
-          <label className="seg-opt">
+          <label className="seg-opt" {...tip("sim.byQuantity")}>
             <input type="radio" name={`sim-basis-${asset.source}`} checked={basis === "qty"} onChange={() => switchBasis("qty")} />
             {unit}
           </label>
@@ -138,7 +140,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
       {basis === "rp" ? (
         <div className="sim-chips">
           {QUICK_AMOUNTS.map((m) => (
-            <button key={m} className="sim-chip" onClick={() => setRupiah(String(m * 1_000_000))}>
+            <button key={m} className="sim-chip" onClick={() => setRupiah(String(m * 1_000_000))} {...tip("sim.quick")}>
               {m}jt
             </button>
           ))}
@@ -150,6 +152,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
                 setBasis("qty");
                 setQuantity(String(position.holding.qty));
               }}
+            {...tip("sim.mine")}
             >
               My {position.qtyStr}
             </button>
@@ -162,7 +165,11 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
       )}
 
       <span className="sim-hint">
-        {mode === "buy" ? "Buys at the sell price" : "Valued at today's buyback price"}
+        {mode === "buy" ? (
+          <>Buys at the <Term id="sim.sellPrice">sell price</Term></>
+        ) : (
+          <>Valued at today's <Term id="sim.buyback">buyback price</Term></>
+        )}
         {current ? ` · ${fmtRp(current[priceType])}${asset.meta.unit_suffix}` : ""}
       </span>
 
@@ -174,7 +181,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
         <div className={phone ? "sim-panels sim-panels-phone" : "sim-panels"}>
           <section className="sim-panel">
             <div className="sim-panel-head">
-              <span className="card-kicker">History</span>
+              <span className="card-kicker"><Term id="sim.history">History</Term></span>
               <span className="meta-text">
                 {stats ? `${stats.samples} window${stats.samples === 1 ? "" : "s"}` : "no windows yet"}
               </span>
@@ -199,18 +206,18 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
                 <Histogram windows={outcome?.windows ?? []} />
                 <div className="sim-scale">
                   <span>worst {fmtPct1(stats.min)}</span>
-                  <span>median {fmtPct1(stats.median)}</span>
+                  <span><Term id="sim.median">median {fmtPct1(stats.median)}</Term></span>
                   <span>best {fmtPct1(stats.max)}</span>
                 </div>
                 <div className="sim-facts">
                   <span>
-                    <b>{stats.win_rate}%</b> ended up
+                    <b>{stats.win_rate}%</b> <Term id="sim.endedUp">ended up</Term>
                   </span>
                   <span>
                     <b>
                       {fmtPct1(stats.p10)} to {fmtPct1(stats.p90)}
                     </b>{" "}
-                    10–90%
+                    <Term id="sim.middleRange">10–90%</Term>
                   </span>
                 </div>
               </>
@@ -221,7 +228,7 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
 
           <section className="sim-panel">
             <div className="sim-panel-head">
-              <span className="card-kicker">Projection</span>
+              <span className="card-kicker"><Term id="sim.projection">Projection</Term></span>
               <span className="meta-text">
                 {sim.data?.projection ? `${sim.data.projection.paths.toLocaleString("id-ID")} paths` : "not enough data"}
               </span>
@@ -250,13 +257,13 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
                 </div>
                 <div className="sim-facts">
                   <span>
-                    <b>{projection.win_rate}%</b> of paths up
+                    <b>{projection.win_rate}%</b> <Term id="sim.pathsUp">of paths up</Term>
                   </span>
                   <span>
                     <b>
                       {fmtPct1(projection.p10)} to {fmtPct1(projection.p90)}
                     </b>{" "}
-                    80% range
+                    <Term id="sim.projectionRange">80% range</Term>
                   </span>
                 </div>
               </>
@@ -279,8 +286,10 @@ export function SimulatorCard({ asset, phone }: { asset: Asset; phone?: boolean 
       )}
       <p className="sim-foot">
         <i className="ph ph-info" />
-        {mode === "buy" ? "Past outcomes plus a bootstrapped projection, not a forecast." : "Past holding outcomes plus a bootstrapped projection, not a forecast."}
-        Both include the buy/sell spread.
+        <span>
+          {mode === "buy" ? "Past outcomes plus a bootstrapped projection, not a forecast." : "Past holding outcomes plus a bootstrapped projection, not a forecast."}{" "}
+          Both include the <Term id="sim.spread">buy/sell spread</Term>.
+        </span>
       </p>
     </div>
   );
@@ -303,7 +312,7 @@ function Histogram({ windows }: { windows: SimWindow[] }) {
   const medianLeft = ((median - min) / span) * 100;
 
   return (
-    <div className="sim-hist" aria-hidden="true">
+    <div className="sim-hist" aria-hidden="true" {...tip("sim.histogram")}>
       {zeroLeft != null && <span className="sim-hist-zero" style={{ left: `${zeroLeft}%` }} />}
       <span className="sim-hist-median" style={{ left: `${medianLeft}%` }} />
       {counts.map((count, i) => (
@@ -342,7 +351,7 @@ function FanChart({ fan }: { fan: SimFanPoint[] }) {
   const zeroY = min <= 0 && max >= 0 ? Y(0) : null;
 
   return (
-    <svg className="sim-fan" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Projected 10th to 90th percentile range">
+    <svg className="sim-fan" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Projected 10th to 90th percentile range" {...tip("sim.fan")}>
       {zeroY != null && (
         <line
           x1="0"
