@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory, type WatchlistPriceType } from "../api";
+import { SignalTag } from "../components/SignalTag";
 import { Term } from "../components/Tooltip";
 import { UnpricedToggle } from "../components/UnpricedToggle";
 import { tip } from "../tips";
@@ -73,6 +74,7 @@ function AssetRow({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite
             <span className="watchlist-meta">{latest.provider} · {formatDate(latest.session_date)}</span>
           </> : <span className="watchlist-meta">Price unavailable</span>}
         </span>
+        <SignalTag signal={quote || latest ? asset.signal?.signal : undefined} inert />
       </a>
       <Star asset={asset} favorite={favorite} toggle={toggle} />
     </li>
@@ -193,7 +195,8 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
 
   const latestPoint = history?.points.at(-1);
   const last = hasFreshWatchlistClose(latestPoint?.session_date, asset.category) ? latestPoint : undefined;
-  const { quote } = watchlistPrices(asset);
+  const { quote, latest } = watchlistPrices(asset);
+  const signal = quote || latest ? asset.signal : null;
   const hasIntraday = hasFreshWatchlistQuote(history?.intraday?.at(-1));
   const showIntraday = hasIntraday && (range !== "daily" || !last);
   return (
@@ -206,6 +209,15 @@ function Detail({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: 
         </div>
         <Star asset={asset} favorite={favorite} toggle={toggle} />
       </div>
+      <section className="card watchlist-detail" aria-label="Signal">
+        <SignalTag signal={signal?.signal} size="md" />
+        {signal && <>
+          <p>{signal.reasons.join("; ")}.</p>
+          <p className="watchlist-meta">
+            From {signal.days_of_data} daily prices. A fixed rule reading past prices, not advice.
+          </p>
+        </>}
+      </section>
       <section className="card watchlist-detail" aria-label="Price history">
         {error ? (
           <div className="watchlist-state">

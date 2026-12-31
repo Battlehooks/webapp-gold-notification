@@ -135,7 +135,6 @@ function AssetTable() {
   const { market, held } = useApp();
   const [group, setGroup] = useState("");
   const list = group ? market.assets.filter((a) => a.group === group) : market.assets;
-  const showSignal = group !== "pluang";
 
   return (
     <>
@@ -166,7 +165,7 @@ function AssetTable() {
             <th className="num"><Term id="col.price">Price</Term></th>
             <th className="num"><Term id="col.change7d">7d</Term></th>
             <th><Term id="col.sparkline">30d</Term></th>
-            {showSignal && <th><Term id="signal.column">Signal</Term></th>}
+            <th><Term id="signal.column">Signal</Term></th>
             <th><Term id="col.updated">Updated</Term></th>
           </tr>
         </thead>
@@ -174,7 +173,7 @@ function AssetTable() {
           {list.map((a) => (
             <AssetRow key={a.source} a={a} owned={held.has(a.source)} />
           ))}
-          {(!group || group === "pluang") && <WatchlistAssetRows showSignal={showSignal} />}
+          {(!group || group === "pluang") && <WatchlistAssetRows />}
         </tbody>
       </table>
     </>

@@ -28,7 +28,7 @@ export const TIPS = {
   "signal.BUY": `The price looks low against its own last 30 days, and no safety check is holding the signal back. ${NOT_ADVICE}`,
   "signal.SELL": `The price looks high against its own last 30 days. ${NOT_ADVICE}`,
   "signal.WAIT": "The price is not clearly low or high, there is too little history, or a safety check held back a BUY.",
-  "signal.none": "There is no price history for this asset yet, so the rule has nothing to judge.",
+  "signal.none": "There is no recent price history for this asset, or the rule does not suit it, so there is no signal.",
   "signal.column": `Compares the price with its own recent history and answers BUY, SELL or WAIT. ${NOT_ADVICE}`,
   "signal.watch": "Assets whose signal is BUY or SELL right now. If there are none, every asset is listed.",
 
@@ -39,7 +39,7 @@ export const TIPS = {
   "col.updated": "When the last price was recorded, in Jakarta time. Some Pluang assets show the date of the last trading day instead.",
   "filter.all": "Shows every asset, including the ones listed on Pluang.",
   "filter.group": "Shows only the assets in this group.",
-  "filter.pluang": "Shows only assets listed on Pluang. They have prices but no signal.",
+  "filter.pluang": "Shows only assets listed on Pluang. The same rule gives a signal to those with enough price history.",
   "assets.unpriced": "These assets have no recent price, so they are kept out of the way. Press to show or hide them.",
   "assets.open": "Opens this asset's chart, the reasons for its signal and a what-if calculator.",
 

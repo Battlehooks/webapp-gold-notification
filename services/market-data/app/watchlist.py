@@ -1,13 +1,15 @@
 """Pluang listings and daily observations for the watchlist."""
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 
-from app import db
+from app import cache, db, signals
 
 DEFAULT_DAYS = 90
 MAX_DAYS = 365
@@ -112,11 +114,79 @@ def latest_quotes(conn) -> dict[str, dict]:
     return {row["asset_id"]: dict(row) for row in rows}
 
 
+# A money-market fund's NAV only climbs, so "high against its own 30 days" is
+# permanently true and the rule would answer SELL every day.
+NO_SIGNAL_CATEGORIES = frozenset({"mutual-funds"})
+
+
+def compute_signals(conn, now: datetime | None = None) -> dict[str, dict]:
+    """The deployed rule, run on each asset's daily closes. As with the main
+    sources, a quote newer than the last close stands in for today's close."""
+    now = now or datetime.now(timezone.utc)
+    start = (now - timedelta(days=signals.SIGNAL_TREND_HISTORY_DAYS)).date().isoformat()
+    rows = conn.execute(
+        """SELECT asset_id, provider, price_type, session_date, value
+        FROM watchlist_observations WHERE session_date >= ?
+        ORDER BY asset_id, session_date DESC, provider, price_type""",
+        (start,),
+    ).fetchall()
+    quotes = latest_quotes(conn)
+
+    # One series per asset, chosen the way the chart chooses it.
+    series: dict[str, tuple[str, str]] = {}
+    points = []
+    for row in rows:
+        asset = ASSETS.get(row["asset_id"])
+        if asset is None or asset.category in NO_SIGNAL_CATEGORIES:
+            continue
+        key = (row["provider"], row["price_type"])
+        if asset.id not in series:
+            series[asset.id] = key
+            quote = quotes.get(asset.id)
+            if quote:
+                sampled = datetime.fromisoformat(quote["sampled_at"])
+                day = sampled.astimezone(ZoneInfo(asset.time_zone)).date().isoformat()
+                if day > row["session_date"]:
+                    points.append((asset.id, day, quote["last"]))
+        if series[asset.id] == key:
+            points.append((asset.id, row["session_date"], row["value"]))
+    if not points:
+        return {}
+
+    frame = pd.DataFrame(points, columns=["source", "fetched_at", "sell"])
+    frame["fetched_at"] = pd.to_datetime(frame["fetched_at"])
+    stats = signals.compute_stats(frame.sort_values("fetched_at"))
+    return {
+        asset_id: {
+            "signal": result["signal"],
+            "reasons": result["signal_reasons"],
+            "days_of_data": result["days_of_data"],
+        }
+        for asset_id, result in stats.items()
+    }
+
+
+_signal_cache = cache.ResponseCache()
+
+
+def cached_signals() -> dict[str, dict]:
+    def build() -> bytes:
+        conn = db.connect()
+        try:
+            return json.dumps(compute_signals(conn)).encode()
+        finally:
+            conn.close()
+
+    return json.loads(_signal_cache.get("signals", build))
+
+
 router = APIRouter(prefix="/watchlist")
 
 
 @router.get("/assets")
 def listing():
+    # Before connecting, so a request never holds two connections.
+    computed = cached_signals()
     conn = db.connect()
     try:
         latest = latest_observations(conn)
@@ -128,6 +198,7 @@ def listing():
                     "latest": latest.get(asset.id),
                     "quote": quotes.get(asset.id),
                     "quote_provider": asset.quote_provider,
+                    "signal": computed.get(asset.id),
                 }
                 for asset in ASSETS.values()
             ]

@@ -54,7 +54,7 @@ DECOMPOSITION_WINDOWS_DAYS = (7, 30)
 
 DEFAULT_PRICE_VS_AVG_THRESHOLD_PCT = 3.0
 # Per-source override of the +-% band for the price-vs-30d-average vote.
-PRICE_VS_AVG_THRESHOLD_PCT = {"usdt": 1.0}
+PRICE_VS_AVG_THRESHOLD_PCT = {"usdt": 1.0, "crypto-usdc": 1.0}
 
 # Momentum = the direction RSI-14 moved over the last week. A cheap asset
 # whose RSI is still dropping is a falling knife; one whose RSI has turned up

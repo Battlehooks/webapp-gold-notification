@@ -25,6 +25,9 @@ API_ASSETS = {
     "indodax": tuple(INDODAX_PAIRS),
     "coingecko": ("crypto-euri",),
 }
+# Indodax returns a year in one request. The signal needs over 200 closes before
+# its long-term check works, so every refresh fills in whatever is missing.
+REFRESH_DAYS = {"indodax": 365, "coingecko": 7}
 
 
 @dataclass(frozen=True)
@@ -210,7 +213,7 @@ def refresh_api_series(provider: str) -> None:
     for asset_id in API_ASSETS[provider]:
         asset = ASSETS[asset_id]
         try:
-            start, end = import_window(asset, 7)
+            start, end = import_window(asset, REFRESH_DAYS[provider])
             if start > end:
                 continue
             series, rows = api_series(asset, provider, start, end)
