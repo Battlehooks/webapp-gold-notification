@@ -78,7 +78,7 @@ export default function App() {
   }
 
   if (account === undefined) {
-    return <main className="app"><p role="status">Loading your dashboard?</p></main>;
+    return <main className="app"><p role="status">Loading your dashboard…</p></main>;
   }
 
   return (

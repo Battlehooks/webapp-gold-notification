@@ -115,7 +115,8 @@ Run the SQLite-to-Postgres migration below before switching a database with data
 
 The account API expects the frontend at `http://localhost:5173` by default. Set
 `ACCOUNT_ORIGIN` in the root `.env` if you use a different frontend origin. The
-VPS Compose overlay sets the HTTPS origin from `SITE_ADDRESS`.
+VPS Compose overlay sets the HTTPS origin from `SITE_ADDRESS`, or from
+`PUBLIC_ORIGIN` when `SITE_ADDRESS` lists more than one host.
 
 Market pages remain available as a guest. Browser push alerts still use the
 guest portfolio and can be managed while signed out.
