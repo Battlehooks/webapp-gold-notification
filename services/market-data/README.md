@@ -35,6 +35,18 @@ one data point.
 
 The `usdt` source (USDT/IDR from Indodax) is in the `fx` group. It is used by the decomposition endpoint, not by the crypto group.
 
+## Caching and load
+
+`/prices`, `/signals`, `/evidence`, `/decomposition` and `/simulate` keep each response in
+process for up to 30 seconds, counted from the moment the data was read. Identical requests
+that arrive together share one computation. A new price therefore shows up within 30 seconds.
+Errors are never cached, and `/health`, `/latest`, `/sudden-move-check` and the watchlist are
+not cached at all. The cache holds at most 256 responses and 16 MB (`app/cache.py`).
+
+On Postgres the service uses at most 10 connections. A request waits up to 5 seconds for a free
+one, then gets a 503 with `Retry-After`. Run a single uvicorn worker: each worker would
+start its own ingestion scheduler, cache and connection pool.
+
 ## Signal rule and history
 
 The signal is three mean-reversion votes (30-day percentile, price vs 30-day average,
