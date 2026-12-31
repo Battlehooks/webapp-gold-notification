@@ -98,12 +98,7 @@ function BriefCard() {
               ) : !market.runs[g] ? (
                 <span className="brief-text brief-missing">Loading…</span>
               ) : (
-                <span className="brief-text brief-missing">
-                  No narration yet.{" "}
-                  <button className="btn btn-ghost" disabled={market.narrating[g]} onClick={() => void market.narrate(g)}>
-                    {market.narrating[g] ? "Generating…" : "Generate"}
-                  </button>
-                </span>
+                <span className="brief-text brief-missing">No narration yet.</span>
               )}
             </div>
           );

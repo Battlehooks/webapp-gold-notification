@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory } from "../api";
 import { fmtJakarta, fmtPctOrDash } from "../format";
 import { changeColor } from "../signal";
-import { formatWatchlistPrice, useWatchlist, watchlistPrices } from "../useWatchlist";
+import { formatWatchlistPrice, savedFavorites, splitByPrice, useWatchlist, watchlistPrices } from "../useWatchlist";
 import { Sparkline } from "./Sparkline";
+import { UnpricedToggle } from "./UnpricedToggle";
 
 const sessionDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric", month: "short", timeZone: "UTC",
@@ -12,6 +13,11 @@ const dayMs = 86_400_000;
 
 export function WatchlistAssetRows({ phone = false, showSignal = false }: { phone?: boolean; showSignal?: boolean }) {
   const { assets, error, retry } = useWatchlist();
+  const [favorites] = useState(savedFavorites);
+  const [open, setOpen] = useState(false);
+  const { shown, unpriced } = assets ? splitByPrice(assets, favorites) : { shown: [], unpriced: [] };
+  const row = (asset: WatchlistAsset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} showSignal={showSignal} />;
+  const toggle = <UnpricedToggle count={unpriced.length} open={open} onToggle={() => setOpen((value) => !value)} />;
   const state = error ? (
     <div className="overview-assets-status" role="alert">
       Pluang assets could not load.
@@ -23,7 +29,9 @@ export function WatchlistAssetRows({ phone = false, showSignal = false }: { phon
   return (
     <>
       {state && (phone ? state : <tr><td colSpan={showSignal ? 6 : 5}>{state}</td></tr>)}
-      {assets?.map((asset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} showSignal={showSignal} />)}
+      {shown.map(row)}
+      {unpriced.length > 0 && (phone ? toggle : <tr><td colSpan={showSignal ? 6 : 5}>{toggle}</td></tr>)}
+      {open && unpriced.map(row)}
     </>
   );
 }

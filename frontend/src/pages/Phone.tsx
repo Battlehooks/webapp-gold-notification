@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { agentEnabled } from "../api";
 import { useApp } from "../appContext";
 import { AreaChart } from "../components/AreaChart";
 import { AskThread } from "../components/AskPanel";
@@ -185,7 +186,7 @@ function PhoneHome() {
           <button className="btn btn-ghost" onClick={openAlerts}>Alerts</button>
         )}
         <a href="#/track-record">Track record</a>
-        <a href="#/agent">Agent</a>
+        {agentEnabled && <a href="#/agent">Agent</a>}
       </div>
     </>
   );
@@ -198,12 +199,7 @@ function BriefText({ g, lead }: { g: string; lead?: boolean }) {
   const label = `${groupLabel(g)} · ${run ? fmtJakartaTime(run.created_at) : "no run yet"}`;
   if (!text) {
     return (
-      <span style={{ fontSize: 13, color: "var(--color-neutral-400)" }}>
-        {label} — no narration yet.{" "}
-        <button className="btn btn-ghost" style={{ fontSize: 13 }} disabled={market.narrating[g]} onClick={() => void market.narrate(g)}>
-          {market.narrating[g] ? "Generating…" : "Generate"}
-        </button>
-      </span>
+      <span style={{ fontSize: 13, color: "var(--color-neutral-400)" }}>{label} — no narration yet.</span>
     );
   }
   if (lead) return <span style={{ fontSize: 14, lineHeight: 1.45 }}>{text}</span>;

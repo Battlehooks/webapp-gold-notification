@@ -1,16 +1,19 @@
 import { useEffect, useState } from "react";
 import { marketData, type WatchlistAsset, type WatchlistHistory, type WatchlistPriceType } from "../api";
+import { UnpricedToggle } from "../components/UnpricedToggle";
 import {
   formatWatchlistPrice as formatPrice,
   hasFreshWatchlistClose,
   hasFreshWatchlistQuote,
+  saveFavorites,
+  savedFavorites,
+  splitByPrice,
   useWatchlist,
   watchlistPrices,
   watchlistRefreshMs,
 } from "../useWatchlist";
 import "./Watchlist.css";
 
-const savedKey = "pluang-watchlist-favorites";
 const categories: Record<string, string> = {
   crypto: "Spot crypto",
   "digital-gold": "Digital gold",
@@ -40,15 +43,6 @@ const quoteDateFormat = new Intl.DateTimeFormat("en-GB", {
 const formatQuoteDate = (stamp: string) => quoteDateFormat.format(new Date(stamp));
 const detailPath = (asset: WatchlistAsset) => `#/watchlist/${asset.id}`;
 
-function savedFavorites(): string[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(savedKey) ?? "[]");
-    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
 function Star({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: boolean; toggle: () => void }) {
   return (
     <button type="button" className="watchlist-star" aria-pressed={favorite}
@@ -58,30 +52,68 @@ function Star({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: bo
   );
 }
 
+function AssetRow({ asset, favorite, toggle }: { asset: WatchlistAsset; favorite: boolean; toggle: () => void }) {
+  const { quote, latest } = watchlistPrices(asset);
+  return (
+    <li>
+      <a href={detailPath(asset)} className="watchlist-row">
+        <span className="watchlist-name">
+          <strong>{asset.symbol}</strong>
+          <span>{asset.name}</span>
+          <span className="watchlist-meta">{categories[asset.category]}</span>
+        </span>
+        <span className="watchlist-quote">
+          {quote ? <>
+            <strong>{formatPrice(quote.last, asset)}</strong>
+            <span className="watchlist-meta">{asset.quote_provider} · {formatQuoteDate(quote.sampled_at)} WIB</span>
+          </> : latest ? <>
+            <strong>{formatPrice(latest.value, asset)}</strong>
+            <span className="watchlist-meta">{latest.provider} · {formatDate(latest.session_date)}</span>
+          </> : <span className="watchlist-meta">Price unavailable</span>}
+        </span>
+      </a>
+      <Star asset={asset} favorite={favorite} toggle={toggle} />
+    </li>
+  );
+}
+
 export function Watchlist({ assetId }: { assetId?: string }) {
   const { assets, error, retry } = useWatchlist();
   const [favorites, setFavorites] = useState(savedFavorites);
+  // Unpriced ids listed above the toggle. Starring or un-starring never moves a row
+  // on screen (that would drop keyboard focus); collapsing the list picks up new stars.
+  const [pinned, setPinned] = useState(savedFavorites);
+  const [unpricedOpen, setUnpricedOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
 
+  const needle = query.trim().toLowerCase();
+  const filtering = !!needle || !!category || onlyFavorites;
+
   function toggleFavorite(id: string) {
     const next = favorites.includes(id) ? favorites.filter((item) => item !== id) : [...favorites, id];
     setFavorites(next);
-    try {
-      localStorage.setItem(savedKey, JSON.stringify(next));
-    } catch {
-      // Favorites remain usable for this visit when storage is disabled.
-    }
+    saveFavorites(next);
+    if (filtering || !unpricedOpen) setPinned((ids) => [...ids, ...next]);
   }
 
-  const needle = query.trim().toLowerCase();
+  function toggleUnpriced() {
+    setPinned((ids) => [...ids, ...favorites]);
+    setUnpricedOpen((open) => !open);
+  }
+
   const filtered = assets?.filter((asset) => (
     (!category || asset.category === category) &&
     (!onlyFavorites || favorites.includes(asset.id)) &&
     `${asset.symbol} ${asset.name}`.toLowerCase().includes(needle)
   ));
+  const split = filtered && splitByPrice(filtered, filtering ? [] : pinned);
   const selected = assets?.find((asset) => asset.id === assetId);
+  const renderRow = (asset: WatchlistAsset) => (
+    <AssetRow key={asset.id} asset={asset} favorite={favorites.includes(asset.id)}
+      toggle={() => toggleFavorite(asset.id)} />
+  );
 
   return (
     <main className="watchlist">
@@ -115,32 +147,16 @@ export function Watchlist({ assetId }: { assetId?: string }) {
               Favorites only
             </label>
           </div>
-          {filtered?.length ? (
+          {filtered?.length && split ? (
             <ul className="card watchlist-list">
-              {filtered.map((asset) => {
-                const { quote, latest } = watchlistPrices(asset);
-                return (
-                  <li key={asset.id}>
-                    <a href={detailPath(asset)} className="watchlist-row">
-                      <span className="watchlist-name">
-                        <strong>{asset.symbol}</strong>
-                        <span>{asset.name}</span>
-                        <span className="watchlist-meta">{categories[asset.category]}</span>
-                      </span>
-                      <span className="watchlist-quote">
-                        {quote ? <>
-                          <strong>{formatPrice(quote.last, asset)}</strong>
-                          <span className="watchlist-meta">{asset.quote_provider} · {formatQuoteDate(quote.sampled_at)} WIB</span>
-                        </> : latest ? <>
-                          <strong>{formatPrice(latest.value, asset)}</strong>
-                          <span className="watchlist-meta">{latest.provider} · {formatDate(latest.session_date)}</span>
-                        </> : <span className="watchlist-meta">Price unavailable</span>}
-                      </span>
-                    </a>
-                    <Star asset={asset} favorite={favorites.includes(asset.id)} toggle={() => toggleFavorite(asset.id)} />
-                  </li>
-                );
-              })}
+              {split.shown.map(renderRow)}
+              {!filtering && split.unpriced.length > 0 && (
+                <li>
+                  <UnpricedToggle count={split.unpriced.length} open={unpricedOpen}
+                    onToggle={toggleUnpriced} />
+                </li>
+              )}
+              {(filtering || unpricedOpen) && split.unpriced.map(renderRow)}
             </ul>
           ) : <p role="status">{onlyFavorites && !favorites.length ? "Star an asset to save it here." : "No matching assets."}</p>}
         </>

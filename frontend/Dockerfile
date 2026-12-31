@@ -12,11 +12,14 @@ COPY . .
 ARG VITE_MARKET_DATA_URL=http://localhost:8001
 ARG VITE_INSIGHT_URL=http://localhost:8002
 ARG VITE_NOTIFICATION_URL=http://localhost:3000
-ARG VITE_AGENT_URL=http://localhost:8003
 ENV VITE_MARKET_DATA_URL=$VITE_MARKET_DATA_URL
 ENV VITE_INSIGHT_URL=$VITE_INSIGHT_URL
 ENV VITE_NOTIFICATION_URL=$VITE_NOTIFICATION_URL
-ENV VITE_AGENT_URL=$VITE_AGENT_URL
+
+# VITE_AGENT_URL is deliberately not a build arg: docker-compose.yml passes a
+# localhost default to every build, including the public one, and undeclared
+# args are ignored, so images never show the owner-only Agent page. Use
+# `npm run dev` with frontend/.env to see it.
 
 RUN npm run build
 
