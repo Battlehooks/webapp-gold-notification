@@ -21,6 +21,38 @@ export function watchlistPrices(asset: WatchlistAsset) {
   };
 }
 
+export function splitByPrice(assets: WatchlistAsset[], keep: string[]) {
+  const priced: WatchlistAsset[] = [];
+  const kept: WatchlistAsset[] = [];
+  const unpriced: WatchlistAsset[] = [];
+  for (const asset of assets) {
+    const { quote, latest } = watchlistPrices(asset);
+    if (quote || latest) priced.push(asset);
+    else if (keep.includes(asset.id)) kept.push(asset);
+    else unpriced.push(asset);
+  }
+  return { shown: [...priced, ...kept], unpriced };
+}
+
+const savedKey = "pluang-watchlist-favorites";
+
+export function savedFavorites(): string[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(savedKey) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFavorites(ids: string[]) {
+  try {
+    localStorage.setItem(savedKey, JSON.stringify(ids));
+  } catch {
+    // Favorites remain usable for this visit when storage is disabled.
+  }
+}
+
 export function useWatchlist() {
   const [assets, setAssets] = useState<WatchlistAsset[]>();
   const [error, setError] = useState(false);

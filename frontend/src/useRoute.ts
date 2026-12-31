@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { agentEnabled } from "./api";
 
 // Hash-based so the static nginx container needs no rewrite rules and the
 // browser back button works.
@@ -19,7 +20,7 @@ function parse(hash: string): Route {
     case "ask":
       return { page: "ask" };
     case "agent":
-      return { page: "agent" };
+      return agentEnabled ? { page: "agent" } : { page: "home" };
     case "watchlist":
       return { page: "watchlist", assetId: parts[1] };
     case "track-record":
