@@ -10,18 +10,29 @@ from __future__ import annotations
 import logging
 import traceback
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from app import chat, db, market_data_client, news
+from app.config import (
+    CHAT_RATE_LIMIT_PER_CLIENT,
+    CHAT_RATE_LIMIT_PER_DAY,
+    CHAT_RATE_LIMIT_WINDOW_SECONDS,
+)
 from app.narration import GROUPS, format_summary, llm_reasoning
+from app.rate_limit import ChatRateLimiter, RateLimited, client_key
 
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="Insight Service")
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"]
+)
+
+# In-memory counters are per process, so this assumes the single uvicorn worker in the Dockerfile.
+chat_limiter = ChatRateLimiter(
+    CHAT_RATE_LIMIT_PER_CLIENT, CHAT_RATE_LIMIT_WINDOW_SECONDS, CHAT_RATE_LIMIT_PER_DAY
 )
 
 
@@ -31,8 +42,8 @@ class NarrateRequest(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    chat_id: str
-    message: str
+    chat_id: str = Field(max_length=64)
+    message: str = Field(max_length=2000)
     # Optional per-request facts from the web app (the viewer's holdings).
     # Given to the model for this turn only, never persisted to chat_history.
     context: str | None = Field(None, max_length=4000)
@@ -115,6 +126,16 @@ def why_moved(display: str, pct: float):
 
 
 @app.post("/chat")
-def chat_endpoint(req: ChatRequest):
+def chat_endpoint(req: ChatRequest, request: Request):
+    # Checked here, after body validation, so a 422 costs no quota.
+    try:
+        chat_limiter.check(
+            client_key(
+                request.headers.getlist("x-forwarded-for"),
+                request.client.host if request.client else None,
+            )
+        )
+    except RateLimited as exc:
+        raise HTTPException(429, exc.detail, headers={"Retry-After": str(exc.retry_after)})
     reply = chat.answer(req.chat_id, req.message, context=req.context)
     return {"chat_id": req.chat_id, "reply": reply}

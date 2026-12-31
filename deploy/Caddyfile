@@ -9,9 +9,17 @@
 	encode zstd gzip
 
 	handle_path /api/market-data/* {
+		@private path /docs* /redoc* /openapi.json*
+		respond @private 404
 		reverse_proxy market-data:8001
 	}
+	# narrate spends LLM quota and writes runs every visitor sees, so the public
+	# origin must not reach it. Notification calls it directly on the compose
+	# network, not through Caddy. handle_path has already stripped the prefix, so
+	# these matchers see the service's own paths.
 	handle_path /api/insight/* {
+		@private path /narrate* /docs* /redoc* /openapi.json*
+		respond @private 404
 		reverse_proxy insight:8002
 	}
 	handle_path /api/notification/* {
