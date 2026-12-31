@@ -318,7 +318,7 @@ function EvidenceLine({ evidence, signal, source }: { evidence: SignalEvidence; 
       ) : (
         <span className="meta-text">{evidence.historical_note}</span>
       )}
-      {live.samples > 0 ? (
+      {live.sufficient ? (
         <span className="meta-text">
           Live since {live.since}: {live.samples} closed · {live.up_rate}% up
           {live.baseline ? ` · any day ${live.baseline.up_rate}%` : ""}

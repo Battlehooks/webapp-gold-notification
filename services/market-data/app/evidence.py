@@ -129,13 +129,26 @@ def _scored(
     window, not every signal day, so a persistent label cannot look good just
     by being common."""
     rows = db.signal_history(conn, source)
-    scored = {"since": None, "recorded": [], "baseline": [], "baseline_stats": None}
+    scored = {
+        "since": None,
+        "recorded": [],
+        "baseline": [],
+        "baseline_stats": None,
+        "first_called": {},
+    }
     if not rows:
         return scored
     scored["since"] = rows[0]["as_of"]
 
     sells, buybacks = _daily_prices(conn, source, rows[0]["as_of"])
     days = sorted(buybacks)
+    for row in rows:
+        target = date.fromisoformat(row["as_of"]) + timedelta(days=horizon)
+        due = bisect_left(days, target.isoformat()) < len(days)
+        # Due but no exit within the lag: abandoned, never scored.
+        if due and _exit_day(days, target) is None:
+            continue
+        scored["first_called"].setdefault(row["signal"], row["as_of"])
     if len(days) < 2:
         return scored
 
@@ -294,7 +307,9 @@ def overview(conn) -> dict:
         labels = []
         for label in OVERVIEW_LABELS:
             live = _summarize(scored, label, horizon)
-            live["first_scorable_on"] = _plus_days(scored["since"], horizon)
+            live["first_scorable_on"] = _plus_days(
+                scored["first_called"].get(label), horizon
+            )
             labels.append(
                 {
                     "signal": label,

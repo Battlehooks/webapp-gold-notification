@@ -329,6 +329,49 @@ class OverviewLiveTests(unittest.TestCase):
         finally:
             conn.close()
 
+    def _btc_live(self, conn) -> dict:
+        btc = next(s for s in evidence.overview(conn)["sources"] if s["source"] == "btc")
+        return {label["signal"]: label["live"] for label in btc["labels"]}
+
+    def test_each_label_is_dated_from_its_own_first_call(self):
+        conn = _conn()
+        try:
+            _signal(conn, "btc", "2026-01-01", "WAIT", 100.0)
+            _signal(conn, "btc", "2026-01-10", "SELL", 110.0)
+            _price(conn, "btc", "2026-01-01", 100.0)
+            _price(conn, "btc", "2026-01-10", 110.0)
+            live = self._btc_live(conn)
+            self.assertEqual(live["WAIT"]["first_scorable_on"], "2026-01-31")
+            self.assertEqual(live["SELL"]["first_scorable_on"], "2026-02-09")
+            self.assertIsNone(live["BUY"]["first_scorable_on"])
+        finally:
+            conn.close()
+
+    def test_a_single_price_day_still_dates_the_first_call(self):
+        conn = _conn()
+        try:
+            _signal(conn, "btc", "2026-01-01", "WAIT", 100.0)
+            _price(conn, "btc", "2026-01-01", 100.0)
+            live = self._btc_live(conn)
+            self.assertEqual(live["WAIT"]["first_scorable_on"], "2026-01-31")
+            self.assertEqual(live["WAIT"]["samples"], 0)
+        finally:
+            conn.close()
+
+    def test_an_abandoned_call_does_not_set_the_first_scorable_day(self):
+        conn = _conn()
+        try:
+            # The 2026-01-01 SELL's exit day is 2026-01-31; the nearest price
+            # is 2026-02-10, ten days late, so that call is dropped.
+            _signal(conn, "btc", "2026-01-01", "SELL", 100.0)
+            _signal(conn, "btc", "2026-02-10", "SELL", 110.0)
+            _price(conn, "btc", "2026-01-01", 100.0)
+            _price(conn, "btc", "2026-02-10", 110.0)
+            live = self._btc_live(conn)
+            self.assertEqual(live["SELL"]["first_scorable_on"], "2026-03-12")
+        finally:
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
