@@ -2,7 +2,9 @@ import { useEffect } from "react";
 import type { TrackRecordLabel, TrackRecordLive, TrackRecordSource } from "../api";
 import { useApp } from "../appContext";
 import { SignalTag } from "../components/SignalTag";
+import { Term } from "../components/Tooltip";
 import { fmtPct1 } from "../format";
+import { tip } from "../tips";
 import { useEvidence } from "../useEvidence";
 import "./TrackRecord.css";
 
@@ -40,7 +42,7 @@ export function TrackRecord({ source, phone, onBack }: { source?: string; phone?
     <section className={phone ? "track-record track-record-phone" : "track-record"} aria-labelledby="track-record-title">
       {onBack && (
         <div>
-          <button className="btn btn-ghost" onClick={onBack}>
+          <button className="btn btn-ghost" onClick={onBack} {...tip("nav.back")}>
             <i className="ph ph-arrow-left" />
             Back
           </button>
@@ -54,8 +56,8 @@ export function TrackRecord({ source, phone, onBack }: { source?: string; phone?
       <p className="banner track-caveat" role="note">{CAVEAT}</p>
       {data && (
         <p className="meta-text">
-          Horizon: {data.horizon_days} days after each day the rule gave that label. Cost: {data.cost_bps} bps per round
-          trip, entry at the sell price and exit at the buyback price.
+          Horizon: {data.horizon_days} days after each day the rule gave that label. Cost: {data.cost_bps} <Term id="track.bps">bps</Term> per round
+          trip, entry at the sell price and exit at the <Term id="sim.buyback">buyback price</Term>.
         </p>
       )}
       {loading && <p role="status">Loading track record…</p>}
@@ -102,7 +104,7 @@ function SourceSection({
       ) : (
         <>
           <p className="track-summary">
-            Replayed {src.window.from} to {src.window.to} over {src.window.samples} evaluated days. Any day was followed
+            Replayed {src.window.from} to {src.window.to} over {src.window.samples} evaluated days. <Term id="track.anyDay">Any day</Term> was followed
             by a {horizon}-day gain {pct(src.baseline.up_rate)} of the time.
           </p>
           {phone ? (
@@ -125,15 +127,15 @@ function LabelTable({ src, name }: { src: TrackRecordSource; name: string }) {
       <table className="table asset-table track-table" aria-label={`${name} track record by label`}>
         <thead>
           <tr>
-            <th scope="col">Label</th>
-            <th scope="col" className="num">Days</th>
-            <th scope="col" className="num">Episodes</th>
-            <th scope="col" className="num">Up-rate</th>
-            <th scope="col" className="num">Median</th>
-            <th scope="col" className="num">Mean</th>
-            <th scope="col" className="num">95% CI of mean</th>
-            <th scope="col" className="num">Edge vs any day</th>
-            <th scope="col">Mean return vs any day</th>
+            <th scope="col"><Term id="track.label">Label</Term></th>
+            <th scope="col" className="num"><Term id="track.days">Days</Term></th>
+            <th scope="col" className="num"><Term id="track.episodes">Episodes</Term></th>
+            <th scope="col" className="num"><Term id="track.upRate">Up-rate</Term></th>
+            <th scope="col" className="num"><Term id="track.median">Median</Term></th>
+            <th scope="col" className="num"><Term id="track.mean">Mean</Term></th>
+            <th scope="col" className="num"><Term id="track.ci">95% CI of mean</Term></th>
+            <th scope="col" className="num"><Term id="track.edge">Edge vs any day</Term></th>
+            <th scope="col"><Term id="track.edgeBar">Mean return vs any day</Term></th>
           </tr>
         </thead>
         <tbody>
@@ -152,7 +154,7 @@ function LabelTable({ src, name }: { src: TrackRecordSource; name: string }) {
                 <td><SignalTag signal={label.signal} /></td>
                 <td className="num">
                   {h.samples}
-                  {!h.sufficient && <span className="meta-text track-note">Thin sample</span>}
+                  {!h.sufficient && <span className="meta-text track-note"><Term id="track.thin">Thin sample</Term></span>}
                 </td>
                 <td className="num">{h.episodes}</td>
                 <td className="num">
@@ -192,34 +194,34 @@ function LabelCards({ src }: { src: TrackRecordSource }) {
             <div className="track-label-head">
               <SignalTag signal={label.signal} />
               <span className="meta-text">
-                {h ? `${h.samples} days · ${h.episodes} episodes` : "No days in this window"}
+                {h ? <>{h.samples} <Term id="track.days">days</Term> · {h.episodes} <Term id="track.episodes">episodes</Term></> : "No days in this window"}
               </span>
-              {h && !h.sufficient && <span className="meta-text">Thin sample</span>}
+              {h && !h.sufficient && <span className="meta-text"><Term id="track.thin">Thin sample</Term></span>}
             </div>
             {h && (
               <>
                 <dl className="track-facts">
-                  <dt>Up-rate</dt>
+                  <dt><Term id="track.upRate">Up-rate</Term></dt>
                   <dd>
                     {pct(h.up_rate)} <span className="meta-text">any day {pct(src.baseline.up_rate)}</span>
                   </dd>
-                  <dt>Median</dt>
+                  <dt><Term id="track.median">Median</Term></dt>
                   <dd>{fmtPct1(h.median)}</dd>
-                  <dt>Mean</dt>
+                  <dt><Term id="track.mean">Mean</Term></dt>
                   <dd>{fmtPct1(h.mean)}</dd>
-                  <dt>95% CI of mean</dt>
+                  <dt><Term id="track.ci">95% CI of mean</Term></dt>
                   <dd>
                     {ciText(h.mean_ci)}
                     {insideCi(h.mean_ci, src.baseline.mean) && (
                       <span className="meta-text track-note">indistinguishable from any day</span>
                     )}
                   </dd>
-                  <dt>Edge vs any day</dt>
+                  <dt><Term id="track.edge">Edge vs any day</Term></dt>
                   <dd>
                     {fmtPct1(h.edge_mean_pct)} <span className="meta-text">median {fmtPct1(h.edge_median_pct)}</span>
                   </dd>
                 </dl>
-                <span className="meta-text">Mean return vs any day</span>
+                <span className="meta-text"><Term id="track.edgeBar">Mean return vs any day</Term></span>
                 <EdgeBar value={h.edge_mean_pct} scale={scale} />
               </>
             )}
@@ -251,7 +253,7 @@ function LiveCard({ labels, horizon, minLive }: { labels: TrackRecordLabel[]; ho
   const progress = lead && needed > 0 ? Math.min(100, (lead.live.samples / needed) * 100) : 0;
   return (
     <div className="card track-live">
-      <span className="card-kicker">Live record</span>
+      <span className="card-kicker"><Term id="track.live">Live record</Term></span>
       <span className="meta-text">
         {since
           ? `Recorded since ${since}. Each call is scored only against prices dated after it.`
@@ -267,7 +269,7 @@ function LiveCard({ labels, horizon, minLive }: { labels: TrackRecordLabel[]; ho
       {since !== null && lead && needed > 0 && !lead.live.sufficient && (
         <div className="track-progress">
           <span className="meta-text">
-            {lead.live.samples} of {needed} closed days for {lead.signal}
+            {lead.live.samples} of {needed} <Term id="track.closedDays">closed days</Term> for {lead.signal}
           </span>
           <div className="vote-bar">
             <div style={{ width: `${progress}%`, background: "var(--color-accent)" }} />
@@ -306,7 +308,7 @@ function LiveRow({ label, horizon, minLive }: { label: TrackRecordLabel; horizon
   }
   return (
     <div className="track-live-row">
-      <SignalTag signal={label.signal} size="xs" />
+      <SignalTag signal={label.signal} size="xs" inert />
       {body}
     </div>
   );

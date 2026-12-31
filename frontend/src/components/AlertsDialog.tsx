@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { disableAlerts, enableAlerts, sendTestAlert, useAlerts } from "../alerts";
 import type { AlertRules } from "../api";
 import { useApp } from "../appContext";
+import { tip } from "../tips";
 
 /** "" -> null (that alert off); otherwise a positive number or NaN. */
 const parsePct = (s: string): number | null => (s.trim() === "" ? null : Number(s.replace(",", ".")));
@@ -76,11 +77,11 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
 
         <fieldset className="alerts-fields" disabled={!canUse || busy}>
           <div className="alert-thresholds">
-            <div className="field">
+            <div className="field" {...tip("alerts.takeProfit")}>
               <label htmlFor="al-tp">Take-profit at (+%)</label>
               <input id="al-tp" className="input" inputMode="decimal" placeholder="off" value={takeProfit} onChange={(e) => setTakeProfit(e.target.value)} />
             </div>
-            <div className="field">
+            <div className="field" {...tip("alerts.stopLoss")}>
               <label htmlFor="al-sl">Stop-loss at (−%)</label>
               <input id="al-sl" className="input" inputMode="decimal" placeholder="off" value={stopLoss} onChange={(e) => setStopLoss(e.target.value)} />
             </div>
@@ -117,26 +118,27 @@ export function AlertsDialog({ onClose }: { onClose: () => void }) {
         <div className="dialog-actions">
           {on ? (
             <>
-              <button className="btn btn-ghost" disabled={busy} onClick={() => void run(disableAlerts, null, true)}>
+              <button className="btn btn-ghost" disabled={busy} onClick={() => void run(disableAlerts, null, true)} {...tip("alerts.turnOff")}>
                 Turn off
               </button>
               <button
                 className="btn btn-secondary"
                 disabled={busy}
                 onClick={() => void run(sendTestAlert, "Test sent — it should pop up in a few seconds.")}
+                {...tip("alerts.test")}
               >
                 Send test
               </button>
-              <button className="btn btn-primary" disabled={busy} onClick={save}>
+              <button className="btn btn-primary" disabled={busy} onClick={save} {...tip("alerts.save")}>
                 Save
               </button>
             </>
           ) : (
             <>
-              <button className="btn btn-secondary" onClick={onClose}>
+              <button className="btn btn-secondary" onClick={onClose} {...tip("alerts.cancel")}>
                 Cancel
               </button>
-              <button className="btn btn-primary" disabled={!canUse || busy} onClick={save}>
+              <button className="btn btn-primary" disabled={!canUse || busy} onClick={save} {...tip("alerts.turnOn")}>
                 <i className="ph ph-bell-ringing" />
                 Turn on alerts
               </button>

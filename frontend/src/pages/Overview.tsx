@@ -2,12 +2,14 @@ import { useState } from "react";
 import { useApp } from "../appContext";
 import { AreaChart } from "../components/AreaChart";
 import { ChangeList, HoldingsEmpty, HoldingTile } from "../components/Pieces";
+import { Term } from "../components/Tooltip";
 import { SignalTag } from "../components/SignalTag";
 import { Sparkline } from "../components/Sparkline";
 import { WatchlistAssetRows } from "../components/WatchlistAssetRows";
 import { fmtJakarta, fmtJakartaDate, fmtJakartaTime, fmtPctOrDash, fmtRp } from "../format";
 import { lastPointTime, priceStr, sinceLabel } from "../model";
 import { changeColor } from "../signal";
+import { tip } from "../tips";
 import { groupLabel, type Asset } from "../useMarket";
 import { useChanges, usePortfolio } from "../usePortfolio";
 import { assetPath, go } from "../useRoute";
@@ -34,7 +36,7 @@ function HoldingsCard() {
       <div className="card-head">
         <div className="card-kicker">My holdings</div>
         {positions.length > 0 && (
-          <button className="btn btn-ghost card-head-btn" onClick={openHoldings}>
+          <button className="btn btn-ghost card-head-btn" onClick={openHoldings} {...tip("holdings.edit")}>
             <i className="ph ph-pencil-simple" />
             Edit
           </button>
@@ -46,7 +48,7 @@ function HoldingsCard() {
         <>
           <div className="pf-value-row">
             <span className="pf-value">{fmtRp(pf.total)}</span>
-            <span style={{ fontSize: 14, color: changeColor(pf.d7) }}>{fmtPctOrDash(pf.d7)} · 7d</span>
+            <span style={{ fontSize: 14, color: changeColor(pf.d7) }}>{fmtPctOrDash(pf.d7)} · <Term id="holdings.change7d">7d</Term></span>
           </div>
           {pf.series.length > 1 ? (
             <>
@@ -78,7 +80,7 @@ function BriefCard() {
       <div className="card-head">
         <span className="card-kicker" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <i className="ph ph-sparkle" />
-          Today's brief
+          <Term id="brief.title">Today's brief</Term>
         </span>
         <span className="meta-text">{fmtJakartaDate(new Date())}</span>
       </div>
@@ -108,7 +110,7 @@ function BriefCard() {
         )}
       </div>
       <div className="hr" style={{ margin: 0 }} />
-      <div className="section-label">Since the previous run</div>
+      <div className="section-label"><Term id="brief.changes">Since the previous run</Term></div>
       {!runsLoaded ? (
         <span className="meta-text">{market.error && market.groups.length === 0 ? "—" : "Loading…"}</span>
       ) : !canCompare ? (
@@ -120,7 +122,7 @@ function BriefCard() {
       )}
       <div className="brief-foot">
         <span className="meta-text">Not financial advice — personal reference only.</span>
-        <button className="btn btn-ghost" onClick={() => openAsk()}>
+        <button className="btn btn-ghost" onClick={() => openAsk()} {...tip("brief.followUp")}>
           Ask a follow-up
           <i className="ph ph-arrow-right" />
         </button>
@@ -140,17 +142,17 @@ function AssetTable() {
       <div className="section-head">
         <h4>All assets</h4>
         <div className="seg">
-          <label className="seg-opt">
+          <label className="seg-opt" {...tip("filter.all")}>
             <input type="radio" name="grp-web" checked={!group} onChange={() => setGroup("")} />
             All
           </label>
           {market.groups.map((g) => (
-            <label key={g} className="seg-opt">
+            <label key={g} className="seg-opt" {...tip("filter.group")}>
               <input type="radio" name="grp-web" checked={g === group} onChange={() => setGroup(g)} />
               {groupLabel(g)} <span className="meta-text">{market.assets.filter((a) => a.group === g).length}</span>
             </label>
           ))}
-          <label className="seg-opt">
+          <label className="seg-opt" {...tip("filter.pluang")}>
             <input type="radio" name="grp-web" checked={group === "pluang"} onChange={() => setGroup("pluang")} />
             Pluang
           </label>
@@ -161,11 +163,11 @@ function AssetTable() {
         <thead>
           <tr>
             <th>Asset</th>
-            <th className="num">Price</th>
-            <th className="num">7d</th>
-            <th>30d</th>
-            {showSignal && <th>Signal</th>}
-            <th>Updated</th>
+            <th className="num"><Term id="col.price">Price</Term></th>
+            <th className="num"><Term id="col.change7d">7d</Term></th>
+            <th><Term id="col.sparkline">30d</Term></th>
+            {showSignal && <th><Term id="signal.column">Signal</Term></th>}
+            <th><Term id="col.updated">Updated</Term></th>
           </tr>
         </thead>
         <tbody>
@@ -184,13 +186,14 @@ function AssetRow({ a, owned }: { a: Asset; owned: boolean }) {
   const last = lastPointTime(points);
   const d7 = a.stats?.pct_change_7d;
   return (
-    <tr onClick={() => go(assetPath(a.source))} style={{ cursor: "pointer" }}>
+    <tr onClick={() => go(assetPath(a.source))} style={{ cursor: "pointer" }} data-row-link="">
       <td style={{ padding: "10px 6px" }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <a
             href={`#${assetPath(a.source)}`}
             className="asset-link"
             onClick={(e) => e.stopPropagation()}
+            {...tip("assets.open")}
           >
             {a.meta.display}
           </a>
