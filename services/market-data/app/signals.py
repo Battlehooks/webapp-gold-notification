@@ -10,6 +10,8 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
+from app import db
+
 LOOKBACK_DAYS = 30
 
 # The 200-day regime gate needs 200 closes plus a 20-day slope, so the signal
@@ -83,19 +85,13 @@ def load_daily_frame(
     conn: sqlite3.Connection, sources: list[str], days: int = SIGNAL_TREND_HISTORY_DAYS
 ) -> pd.DataFrame:
     """One close per source per calendar day: the last `sell`/`buyback` of each
-    day. Crypto is logged every minute, so a 120-day signal window would mean
-    ~170k raw rows per source; this groups in SQL and returns ~120. The result
-    feeds compute_stats() unchanged (it resamples to days anyway)."""
-    placeholders = ",".join("?" for _ in sources)
+    day. The result feeds compute_stats() unchanged (it resamples to days
+    anyway)."""
+    sources = list(dict.fromkeys(sources))
     return pd.read_sql_query(
-        f"SELECT p.source, p.sell, p.buyback, p.fetched_at FROM prices p "
-        f"JOIN (SELECT source, substr(fetched_at, 1, 10) AS day, MAX(fetched_at) AS last_at "
-        f"      FROM prices WHERE source IN ({placeholders}) AND fetched_at >= datetime('now', ?) "
-        f"      GROUP BY source, substr(fetched_at, 1, 10)) q "
-        f"  ON p.source = q.source AND p.fetched_at = q.last_at "
-        f"ORDER BY p.fetched_at",
+        db.daily_closes_sql(len(sources), "datetime('now', ?)"),
         conn,
-        params=(*sources, f"-{days} days"),
+        params=db.daily_closes_params(sources, f"-{days} days"),
         parse_dates=["fetched_at"],
     )
 
