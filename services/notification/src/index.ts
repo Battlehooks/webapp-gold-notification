@@ -4,7 +4,7 @@ import { accountRouter } from "./accountApi.js";
 import { config } from "./config.js";
 import { initDb } from "./db.js";
 import { pushEnabled } from "./push.js";
-import { pushRouter } from "./pushApi.js";
+import { pushError, pushRouter } from "./pushApi.js";
 import * as scheduler from "./scheduler.js";
 
 // Tables must exist before the first request or scheduled job touches them.
@@ -18,6 +18,8 @@ app.use(express.json());
 
 app.get("/health", (_req, res) => res.json({ status: "ok", push: pushEnabled }));
 app.use("/push", pushRouter);
+// Must come after the routers and the body parser, so it catches their errors.
+app.use(pushError);
 
 app.listen(config.port, () => {
   console.log(`notification service listening on :${config.port}`);

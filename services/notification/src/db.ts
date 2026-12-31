@@ -188,8 +188,9 @@ export async function listDevices(): Promise<Device[]> {
   return (await all<DeviceRow>("SELECT * FROM push_devices")).map(toDevice);
 }
 
-/** Create or refresh a device. Its alert memory is kept when holdings and
- * rules are unchanged (the browser re-syncs on every visit, which must not
+/** Create or refresh a device in one statement, so two simultaneous first saves
+ * cannot race into a duplicate-key error. Its alert memory is kept when holdings
+ * and rules are unchanged (the browser re-syncs on every visit, which must not
  * re-fire alerts), and cleared when either changes, so new settings are
  * judged from scratch. */
 export async function upsertDevice(
@@ -198,30 +199,18 @@ export async function upsertDevice(
   holdings: PushHolding[],
   rules: AlertRules
 ): Promise<void> {
-  const sub = JSON.stringify(subscription);
-  const h = JSON.stringify(holdings);
-  const r = JSON.stringify(rules);
-  const existing = (await all<DeviceRow>("SELECT * FROM push_devices WHERE device_id = ?", deviceId))[0];
-  if (!existing) {
-    await run(
-      "INSERT INTO push_devices (device_id, subscription, holdings, rules, state, updated_at) VALUES (?, ?, ?, ?, '{}', ?)",
-      deviceId,
-      sub,
-      h,
-      r,
-      nowIso()
-    );
-    return;
-  }
-  const state = existing.holdings === h && existing.rules === r ? existing.state : "{}";
   await run(
-    "UPDATE push_devices SET subscription = ?, holdings = ?, rules = ?, state = ?, updated_at = ? WHERE device_id = ?",
-    sub,
-    h,
-    r,
-    state,
-    nowIso(),
-    deviceId
+    `INSERT INTO push_devices (device_id, subscription, holdings, rules, state, updated_at)
+     VALUES (?, ?, ?, ?, '{}', ?)
+     ON CONFLICT(device_id) DO UPDATE SET subscription = excluded.subscription, holdings = excluded.holdings,
+       rules = excluded.rules, updated_at = excluded.updated_at,
+       state = CASE WHEN push_devices.holdings = excluded.holdings AND push_devices.rules = excluded.rules
+         THEN push_devices.state ELSE '{}' END`,
+    deviceId,
+    JSON.stringify(subscription),
+    JSON.stringify(holdings),
+    JSON.stringify(rules),
+    nowIso()
   );
 }
 
@@ -231,6 +220,16 @@ export async function saveDeviceState(deviceId: string, state: Record<string, bo
 
 export async function deleteDevice(deviceId: string): Promise<boolean> {
   return (await run("DELETE FROM push_devices WHERE device_id = ?", deviceId)) > 0;
+}
+
+/** Delete only if the row still has the subscription the push service rejected,
+ * so a browser that re-subscribed while a send was in flight keeps its new one. */
+export async function deleteExpiredDevice(deviceId: string, subscription: PushSubscriptionJson): Promise<boolean> {
+  return (await run(
+    "DELETE FROM push_devices WHERE device_id = ? AND subscription = ?",
+    deviceId,
+    JSON.stringify(subscription)
+  )) > 0;
 }
 
 interface AccountRow {

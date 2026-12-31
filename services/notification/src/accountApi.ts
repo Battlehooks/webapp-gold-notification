@@ -13,6 +13,8 @@ const cookieOptions = { httpOnly: true, sameSite: "lax", secure, path: "/" } as 
 const attempts = new Map<string, number>();
 let windowStart = Date.now();
 let hashesInFlight = 0;
+// Sign-ins waiting for a scrypt slot, first in first out.
+const waiting: Array<() => void> = [];
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -81,14 +83,21 @@ function authenticate(registering: boolean) {
     }
     const client = req.ip || "unknown";
     const count = attempts.get(client) ?? 0;
-    if (hashesInFlight >= 4 || count >= 40 || (!attempts.has(client) && attempts.size >= 4096)) {
-      res.set("Retry-After", String(hashesInFlight >= 4 ? 2 : Math.ceil((windowStart + AUTH_WINDOW_MS - Date.now()) / 1000)));
+    if (count >= 40 || (!attempts.has(client) && attempts.size >= 4096)) {
+      res.set("Retry-After", String(Math.ceil((windowStart + AUTH_WINDOW_MS - Date.now()) / 1000)));
       res.status(429).json({ error: "Too many sign-in attempts. Try again shortly." });
+      return;
+    }
+    // Checked before counting, so a refused request does not use up an attempt.
+    if (hashesInFlight >= 4 && waiting.length >= 64) {
+      res.set("Retry-After", "2");
+      res.status(429).json({ error: "The sign-in service is busy. Try again in a few seconds." });
       return;
     }
     attempts.set(client, count + 1);
 
-    hashesInFlight++;
+    if (hashesInFlight < 4) hashesInFlight++;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
     try {
       let account = await db.accountByEmail(input.email);
       if (registering) {
@@ -118,7 +127,11 @@ function authenticate(registering: boolean) {
         account: { id: account.id, email: account.email, lots: JSON.parse(account.holdings), revision: account.revision },
       });
     } finally {
-      hashesInFlight--;
+      // Hand the slot straight to the next waiter, so the count never drops and
+      // a new arrival cannot start alongside it.
+      const next = waiting.shift();
+      if (next) next();
+      else hashesInFlight--;
     }
   });
 }
