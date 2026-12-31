@@ -103,3 +103,85 @@ push a new commit.
   forced off by the overlay whatever the `.env` contains.
 - Test overrides (not needed on the VPS): `VM_CI_STAGING_DIR`, `VM_CI_PROD_DIR`,
   `VM_CI_STAGING_BRANCH`, `VM_CI_PROD_BRANCH`, `VM_CI_LOCK`, `STATE_DIR`, `HEALTH_TIMEOUT`.
+
+# Database backup
+
+`scripts/backup-db.sh` dumps the production schemas (`market_data`, `insight`,
+`notification`, and `agent` if it exists) from the managed Postgres to
+`~/backups/webapp-gold/<utc>.dump` once a day. `*_staging` schemas are not included.
+
+**These files sit on the same VPS as the app. If the VPS or its disk is lost, so are
+the backups. An off-site copy is still needed, and nothing here makes one.** The dumps
+contain account and session data, so encrypt any copy that leaves the server.
+
+## Install (once)
+
+Prove one real backup and one real restore by hand before enabling the timer:
+
+```bash
+B=~/webapp-gold-notification/scripts/backup-db.sh
+$B run        # the first run also pulls the postgres:<major>-alpine image
+$B verify     # restores the newest dump into a throwaway container, prints row counts
+sudo cp ~/webapp-gold-notification/deploy/db-backup.service ~/webapp-gold-notification/deploy/db-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now db-backup.timer
+```
+
+## Check
+
+```bash
+B=~/webapp-gold-notification/scripts/backup-db.sh
+$B status                                # exits 1 if the newest dump is missing or over 36 h old
+$B verify 20270101T193000Z.dump          # test one particular dump
+systemctl list-timers db-backup.timer
+systemctl status db-backup.service       # "failed" if the last run failed
+journalctl -u db-backup.service -n 50 --no-pager
+```
+
+Nothing sends an alert when a backup fails, so look at `status` now and then, and run
+`verify` about once a month.
+
+A dump gets its final name only after `pg_restore` has read it to the end and every
+expected schema is in it. Old dumps are pruned only after a new one succeeds: the
+newest dump of each of the last 14 days that have one is kept, plus every dump from the
+current UTC day. A run refuses to start with under 3 GB of free disk.
+
+## Restore by hand
+
+`verify` never connects to the real database. The steps below do, so practise them
+against an empty scratch database first (skip steps 1, 3 and 5).
+
+1. Stop everything that writes. A running service recreates its empty schema.
+   ```bash
+   sudo systemctl stop vm-ci.timer db-backup.timer    # skip a timer that is not installed
+   docker compose -p webapp-gold-notification stop market-data insight notification
+   ```
+   Stop the agent too if it uses this database.
+2. Enter the connection details from `DATABASE_URL`, with the password URL-decoded.
+   They stay in this shell and are passed to the container by name only:
+   ```bash
+   read -rp 'host: ' PGHOST; read -rp 'port: ' PGPORT; read -rp 'user: ' PGUSER
+   read -rp 'database: ' PGDATABASE; read -rsp 'password: ' PGPASSWORD; echo
+   export PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE=require
+   IMG=postgres:$(cat ~/backups/webapp-gold/.pg-major)-alpine
+   pg() { docker run --rm -i -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGPASSWORD -e PGSSLMODE "$IMG" "$@"; }
+   ```
+3. Move the current schemas aside instead of dropping them (add `agent` if the dump has it):
+   ```bash
+   pg psql -v ON_ERROR_STOP=1 --single-transaction <<'SQL'
+   ALTER SCHEMA market_data RENAME TO market_data_old;
+   ALTER SCHEMA insight RENAME TO insight_old;
+   ALTER SCHEMA notification RENAME TO notification_old;
+   SQL
+   ```
+4. Restore. It is one transaction, so it lands whole or not at all:
+   ```bash
+   pg pg_restore -d "$PGDATABASE" --no-owner --no-privileges --exit-on-error --single-transaction \
+     < ~/backups/webapp-gold/<utc>.dump
+   ```
+5. Start the services and check the site. Drop the `*_old` schemas once it looks right:
+   ```bash
+   docker compose -p webapp-gold-notification start market-data insight notification
+   sudo systemctl start vm-ci.timer db-backup.timer
+   ```
+6. Clear the credentials: `unset PGHOST PGPORT PGUSER PGDATABASE PGPASSWORD PGSSLMODE`.

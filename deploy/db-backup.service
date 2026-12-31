@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up the production database schemas (backup-db run)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/webapp-gold-notification/scripts/backup-db.sh run
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h
