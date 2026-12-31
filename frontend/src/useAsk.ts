@@ -1,9 +1,20 @@
 import { useCallback, useState } from "react";
-import { insight } from "./api";
+import { ApiError, insight } from "./api";
 
 export interface AskMessage {
   role: "user" | "ai";
   text: string;
+}
+
+function retryHint(retryAfter: number | null): string {
+  if (retryAfter === null) return "Try again in a few minutes.";
+  if (retryAfter < 60) return "Try again in a minute.";
+  const minutes = Math.ceil(retryAfter / 60);
+  if (minutes < 60) {
+    return minutes === 1 ? "Try again in about a minute." : `Try again in about ${minutes} minutes.`;
+  }
+  const hours = Math.ceil(retryAfter / 3600);
+  return hours === 1 ? "Try again in about an hour." : `Try again in about ${hours} hours.`;
 }
 
 // Same key the old Chat page used, so an existing conversation keeps its
@@ -45,9 +56,12 @@ export function useAsk(getContext: () => string, signedIn: boolean): Ask {
       insight
         .chat(privateChatId ?? chatId(), q, getContext())
         .then((res) => setMsgs((m) => [...m, { role: "ai", text: res.reply.trim() }]))
-        .catch(() =>
-          setMsgs((m) => [...m, { role: "ai", text: "I couldn't reach the insight service just now. Try again in a moment." }])
-        )
+        .catch((err: unknown) => {
+          const text = err instanceof ApiError && err.status === 429
+            ? `The chat has reached its question limit for now. ${retryHint(err.retryAfter)}`
+            : "I couldn't reach the insight service just now. Try again in a moment.";
+          setMsgs((m) => [...m, { role: "ai", text }]);
+        })
         .finally(() => setPending(false));
     },
     [pending, getContext, privateChatId]

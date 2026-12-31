@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { accounts, AccountError, type Account } from "./accounts";
 import { syncAlerts, useAlerts } from "./alerts";
+import { agentEnabled } from "./api";
 import { AppContext, useApp, type AppCtx } from "./appContext";
 import { AccountDialog } from "./components/AccountDialog";
 import { AlertsDialog } from "./components/AlertsDialog";
@@ -143,7 +144,7 @@ function Dashboard({ account, saveLots, openAccount }: DashboardProps) {
     : OVERVIEW_CHIPS;
 
   let body;
-  if (route.page === "agent") {
+  if (agentEnabled && route.page === "agent") {
     body = (
       <div className={isPhone ? "legacy-page legacy-page-phone" : "app"}>
         {isPhone ? (
@@ -206,9 +207,11 @@ function WebNav({ page, onAsk, onAlerts }: { page: "home" | "agent" | "watchlist
       <a href="#/track-record" aria-current={page === "track-record" ? "page" : undefined}>
         Track record
       </a>
-      <a href="#/agent" aria-current={page === "agent" ? "page" : undefined}>
-        Agent
-      </a>
+      {agentEnabled && (
+        <a href="#/agent" aria-current={page === "agent" ? "page" : undefined}>
+          Agent
+        </a>
+      )}
       <span className="meta-text">
         {updated ? `Updated ${fmtJakarta(updated)}` : market.groups.every((g) => market.runs[g]) && market.groups.length ? "No runs yet" : ""}
       </span>

@@ -40,8 +40,6 @@ export interface Market {
   /** Newest first, at most 2 per group; a group is missing until its history loads. */
   runs: Record<string, AnalysisRun[]>;
   error: string | null;
-  narrating: Record<string, boolean>;
-  narrate: (group: string) => Promise<void>;
 }
 
 const REFRESH_MS = 5 * 60_000;
@@ -51,7 +49,6 @@ export function useMarket(): Market {
   const [signals, setSignals] = useState<Record<string, Record<string, SignalStats>>>({});
   const [runs, setRuns] = useState<Record<string, AnalysisRun[]>>({});
   const [error, setError] = useState<string | null>(null);
-  const [narrating, setNarrating] = useState<Record<string, boolean>>({});
 
   const loadHistory = useCallback((group: string) => {
     return insight
@@ -95,21 +92,6 @@ export function useMarket(): Market {
     };
   }, [loadHistory]);
 
-  const narrate = useCallback(
-    async (group: string) => {
-      setNarrating((n) => ({ ...n, [group]: true }));
-      try {
-        await insight.narrate(group);
-        await loadHistory(group);
-      } catch (err) {
-        setError(String(err));
-      } finally {
-        setNarrating((n) => ({ ...n, [group]: false }));
-      }
-    },
-    [loadHistory]
-  );
-
   const groups = meta ? Object.keys(meta.groups) : [];
   const assets: Asset[] = meta
     ? groups.flatMap((g) =>
@@ -126,5 +108,5 @@ export function useMarket(): Market {
     : [];
   const bySource = Object.fromEntries(assets.map((a) => [a.source, a]));
 
-  return { meta, groups, assets, bySource, runs, error, narrating, narrate };
+  return { meta, groups, assets, bySource, runs, error };
 }

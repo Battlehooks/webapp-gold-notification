@@ -1,7 +1,9 @@
 const MARKET_DATA_URL = import.meta.env.VITE_MARKET_DATA_URL || "http://localhost:8001";
 const INSIGHT_URL = import.meta.env.VITE_INSIGHT_URL || "http://localhost:8002";
 export const NOTIFICATION_URL = import.meta.env.VITE_NOTIFICATION_URL || "http://localhost:3000";
-const AGENT_URL = import.meta.env.VITE_AGENT_URL || "http://localhost:8003";
+const AGENT_URL = (import.meta.env.VITE_AGENT_URL ?? "").trim();
+/** The Agent page and its links appear only when VITE_AGENT_URL is set. */
+export const agentEnabled = AGENT_URL !== "";
 
 export interface SourceMeta {
   display: string;
@@ -273,11 +275,32 @@ export interface AnalysisRun {
   summary_text: string;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  /** Seconds from the Retry-After header; null when absent or not a positive number. */
+  readonly retryAfter: number | null;
+
+  constructor(message: string, status: number, retryAfter: number | null) {
+    super(message);
+    this.status = status;
+    this.retryAfter = retryAfter;
+  }
+}
+
+function parseRetryAfter(header: string | null): number | null {
+  const seconds = Number(header);
+  return header && Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`${res.status} ${res.statusText}: ${body.slice(0, 200)}`);
+    throw new ApiError(
+      `${res.status} ${res.statusText}: ${body.slice(0, 200)}`,
+      res.status,
+      parseRetryAfter(res.headers.get("Retry-After")),
+    );
   }
   return res.json() as Promise<T>;
 }
@@ -309,12 +332,6 @@ export const insight = {
     getJson<{ group: string; runs: AnalysisRun[] }>(
       `${INSIGHT_URL}/analysis/${group}/history?limit=${limit}`
     ),
-  narrate: (group: string) =>
-    getJson<AnalysisRun & { title: string }>(`${INSIGHT_URL}/narrate`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ group }),
-    }),
   // `context` is per-turn background (the user's holdings); insight never stores it.
   chat: (chatId: string, message: string, context?: string) =>
     getJson<{ chat_id: string; reply: string }>(`${INSIGHT_URL}/chat`, {
