@@ -42,7 +42,9 @@ allow push on HTTPS pages or `localhost`.
 The service owns account credentials, sessions, and holdings. It creates the
 account tables on startup using the root `.env` database settings. Run `npm test`
 to check registration, authentication, and portfolio isolation against
-an in-memory SQLite database.
+an in-memory SQLite database. Sign-in and sign-up share a limit of 40 attempts per
+client per 15 minutes. Up to 4 password hashes run at once; further sign-ins wait in a
+queue of 64, and are refused with a 429 if the queue is full.
 
 ## REST API (for the frontend)
 
@@ -59,4 +61,8 @@ lets that browser update or delete its own alerts.
 
 Subscription endpoints must be a real browser push service (FCM, Mozilla, WNS,
 Apple) — the server POSTs to whatever endpoint is stored, so arbitrary URLs aren't
-accepted. Subscriptions the push service reports as gone (404/410) are deleted.
+accepted. An endpoint must be https with no port or credentials, at most 2048
+characters, and the keys must be valid Web Push keys (a P-256 point and a 16-byte
+auth secret); anything else gets a 400. Each push times out after 10 seconds.
+Subscriptions the push service reports as gone (404/410) are deleted, unless the
+browser re-subscribed while the send was in flight.
