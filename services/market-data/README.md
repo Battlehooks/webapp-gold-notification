@@ -72,7 +72,13 @@ Evidence, open items and the retro: [docs/signal-research.md](../../docs/signal-
 `GET /watchlist/assets/{asset_id}/history?days=90` returns a single provider and price
 type per chart, with up to 365 calendar days of observations. The frontend shows
 the source, price basis and session date. Watchlist observations are stored separately
-from trading quotes, holdings, signals and alerts.
+from trading quotes, holdings and alerts.
+
+Each listed asset carries `signal`: the label, reasons and number of daily prices from the
+same rule as the main sources (`compute_signals` in `app/watchlist.py`), cached for 30 seconds.
+A quote newer than the last close counts as today's close. `signal` is null without daily
+history, and for mutual funds: a money-market NAV only climbs, so the rule would always say
+SELL. These signals have no published backtest and are not recorded in the track record.
 
 When Indodax is enabled, Market Data also fetches a single batch of tickers every
 minute for USDC, XRP, PAXG and XAUT. It stores the last trade, bid and ask with the
@@ -102,7 +108,8 @@ python scripts/backfill_watchlist.py mf-bdkm --csv bdkm.csv --provider "Fund pro
   `WATCHLIST_COINGECKO_ENABLED=1` and `WATCHLIST_COINGECKO_DEMO_KEY` when the Demo
   plan covers the intended display and retention. Preview with
   `python scripts/backfill_watchlist.py crypto-euri --api coingecko`. Enabled
-  providers refresh the last seven completed days daily at 01:15 UTC.
+  providers refresh daily at 01:15 UTC and at startup: Indodax the last 365 completed days,
+  so the signal has enough history, and CoinGecko the last seven.
 - For forward-only collection, set `WATCHLIST_START_DATE=YYYY-MM-DD` to the
   first session date to collect. Scheduled refreshes and manual imports respect
   that date. A crypto candle for that date first becomes eligible after midnight UTC.

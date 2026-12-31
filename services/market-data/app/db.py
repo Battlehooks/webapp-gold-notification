@@ -216,18 +216,40 @@ def prices_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqli
     ).fetchall()
 
 
+def daily_closes_sql(source_count: int, cutoff: str) -> str:
+    """SELECT the last row of each calendar day, for `source_count` sources from
+    `cutoff` (a SQL expression with one placeholder) on. Bind with
+    daily_closes_params.
+
+    Crypto logs every minute, so grouping by day reads hundreds of thousands of
+    rows for a few hundred closes. This finds each source's newest timestamp,
+    then the newest one before that day, and so on: one index lookup per day.
+    Rows sharing the day's last timestamp all come back, highest id last."""
+    sources = " UNION ALL ".join(["SELECT CAST(? AS TEXT) AS source"] * source_count)
+    return (
+        f"WITH RECURSIVE closes(source, last_at) AS ("
+        f"  SELECT s.source, (SELECT MAX(fetched_at) FROM prices "
+        f"                    WHERE source = s.source AND fetched_at >= {cutoff}) "
+        f"  FROM ({sources}) s "
+        f"  UNION ALL "
+        # 'YYYY-MM-DD' sorts before every timestamp of that day.
+        f"  SELECT c.source, (SELECT MAX(fetched_at) FROM prices "
+        f"                    WHERE source = c.source AND fetched_at >= {cutoff} "
+        f"                    AND fetched_at < substr(c.last_at, 1, 10)) "
+        f"  FROM closes c WHERE c.last_at IS NOT NULL"
+        f") "
+        f"SELECT p.source, p.sell, p.buyback, p.fetched_at "
+        f"FROM closes c JOIN prices p ON p.source = c.source AND p.fetched_at = c.last_at "
+        f"ORDER BY p.fetched_at, p.id"
+    )
+
+
+def daily_closes_params(sources: list[str], cutoff: str) -> tuple:
+    return (cutoff, *sources, cutoff)
+
+
 def daily_prices_since(conn: sqlite3.Connection, source: str, since: str) -> list[sqlite3.Row]:
-    """The last row of each calendar day from prices_since, picked in SQL:
-    crypto logs every minute, and only the daily close is wanted. Rows sharing
-    the day's last timestamp all come back, highest id last."""
+    """The last row of each calendar day from prices_since."""
     return conn.execute(
-        "SELECT p.fetched_at, p.sell, p.buyback FROM prices p "
-        "JOIN (SELECT source, MAX(fetched_at) AS last_at FROM prices "
-        "      WHERE source = ? AND fetched_at >= ? "
-        "      GROUP BY source, substr(fetched_at, 1, 10)) q "
-        # Joining on source too lets the index find each row; without it
-        # SQLite compares every row with every day.
-        "  ON p.source = q.source AND p.fetched_at = q.last_at "
-        "ORDER BY p.fetched_at, p.id",
-        (source, since),
+        daily_closes_sql(1, "?"), daily_closes_params([source], since)
     ).fetchall()

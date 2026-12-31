@@ -4,6 +4,7 @@ import { fmtJakarta, fmtPctOrDash } from "../format";
 import { changeColor } from "../signal";
 import { tip } from "../tips";
 import { formatWatchlistPrice, savedFavorites, splitByPrice, useWatchlist, watchlistPrices } from "../useWatchlist";
+import { SignalTag } from "./SignalTag";
 import { Sparkline } from "./Sparkline";
 import { UnpricedToggle } from "./UnpricedToggle";
 
@@ -12,12 +13,12 @@ const sessionDate = new Intl.DateTimeFormat("en-GB", {
 });
 const dayMs = 86_400_000;
 
-export function WatchlistAssetRows({ phone = false, showSignal = false }: { phone?: boolean; showSignal?: boolean }) {
+export function WatchlistAssetRows({ phone = false }: { phone?: boolean }) {
   const { assets, error, retry } = useWatchlist();
   const [favorites] = useState(savedFavorites);
   const [open, setOpen] = useState(false);
   const { shown, unpriced } = assets ? splitByPrice(assets, favorites) : { shown: [], unpriced: [] };
-  const row = (asset: WatchlistAsset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} showSignal={showSignal} />;
+  const row = (asset: WatchlistAsset) => <WatchlistAssetRow key={asset.id} asset={asset} phone={phone} />;
   const toggle = <UnpricedToggle count={unpriced.length} open={open} onToggle={() => setOpen((value) => !value)} />;
   const state = error ? (
     <div className="overview-assets-status" role="alert">
@@ -29,15 +30,15 @@ export function WatchlistAssetRows({ phone = false, showSignal = false }: { phon
 
   return (
     <>
-      {state && (phone ? state : <tr><td colSpan={showSignal ? 6 : 5}>{state}</td></tr>)}
+      {state && (phone ? state : <tr><td colSpan={6}>{state}</td></tr>)}
       {shown.map(row)}
-      {unpriced.length > 0 && (phone ? toggle : <tr><td colSpan={showSignal ? 6 : 5}>{toggle}</td></tr>)}
+      {unpriced.length > 0 && (phone ? toggle : <tr><td colSpan={6}>{toggle}</td></tr>)}
       {open && unpriced.map(row)}
     </>
   );
 }
 
-function WatchlistAssetRow({ asset, phone, showSignal }: { asset: WatchlistAsset; phone: boolean; showSignal: boolean }) {
+function WatchlistAssetRow({ asset, phone }: { asset: WatchlistAsset; phone: boolean }) {
   const [history, setHistory] = useState<WatchlistHistory>();
   const { latest, quote } = watchlistPrices(asset);
   const lastSession = latest?.session_date;
@@ -74,6 +75,8 @@ function WatchlistAssetRow({ asset, phone, showSignal }: { asset: WatchlistAsset
   const label = <>{asset.symbol}<span className="meta-text overview-asset-name">{asset.name}</span></>;
   const amount = price == null ? <span className="meta-text">Price unavailable</span> : formatWatchlistPrice(price, asset);
   const trend = points && points.length > 1 && <Sparkline values={points.map((p) => p.value)} />;
+  // A signal read from an outdated price would mislead, so it goes when the price does.
+  const signal = price == null ? undefined : asset.signal?.signal;
   const change = d7 != null && <span style={{ color: changeColor(d7) }}>{fmtPctOrDash(d7)}</span>;
 
   if (phone) {
@@ -84,10 +87,11 @@ function WatchlistAssetRow({ asset, phone, showSignal }: { asset: WatchlistAsset
           <span className="asset-list-price">{amount}</span>
           {updated && <span className="meta-text">{source} · {updated}</span>}
         </span>
-        {(change || trend) && <span className="overview-watchlist-metrics">
+        <span className="overview-watchlist-metrics">
+          <SignalTag signal={signal} inert />
           {change && <span>{change} <span className="meta-text">7d</span></span>}
           {trend && <span>{trend} <span className="meta-text">30d</span></span>}
-        </span>}
+        </span>
       </a>
     );
   }
@@ -98,7 +102,7 @@ function WatchlistAssetRow({ asset, phone, showSignal }: { asset: WatchlistAsset
       <td className="num">{amount}</td>
       <td className="num">{change}</td>
       <td>{trend}</td>
-      {showSignal && <td />}
+      <td><SignalTag signal={signal} /></td>
       <td className="meta-text">{updated && <>{updated}<br />{source}</>}</td>
     </tr>
   );
