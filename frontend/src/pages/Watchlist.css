@@ -44,7 +44,7 @@
 .watchlist-list li + li { border-top: 1px solid var(--color-neutral-700); }
 .watchlist-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 64px;
   align-items: center;
   gap: 12px;
   flex: 1;
@@ -77,6 +77,7 @@
 
 .watchlist-detail-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .watchlist-detail { display: grid; gap: 8px; padding: clamp(12px, 3vw, 24px); }
+.watchlist-detail > .tag { justify-self: start; }
 .watchlist-back, .watchlist-pluang {
   display: inline-flex;
   align-items: center;
@@ -98,6 +99,8 @@
   .watchlist { gap: 12px; padding-top: 0; }
   .watchlist-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
   .watchlist-filters label:first-child { grid-column: 1 / -1; }
-  .watchlist-row { gap: 6px; }
+  .watchlist-row { grid-template-columns: minmax(0, 1fr) minmax(116px, 1fr); gap: 6px; }
+  .watchlist-name { grid-row: 1 / span 2; }
+  .watchlist-row > .tag { grid-column: 2; justify-self: end; }
   .watchlist-list li { padding-inline: 4px; }
 }

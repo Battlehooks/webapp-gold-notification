@@ -8,9 +8,10 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+import pandas as pd
 import requests
 
-from app import db, main, watchlist, yahoo
+from app import db, main, signals, watchlist, yahoo
 from app.watchlist_import import INDODAX_PAIRS, Series, import_series, import_window, refresh_api_series, refresh_indodax_quotes
 
 
@@ -27,6 +28,7 @@ class WatchlistStorageTests(unittest.TestCase):
         self.addCleanup(settings.stop)
         if database_url:
             self.addCleanup(self.drop_test_schema, database_url, schema)
+        watchlist._signal_cache.clear()
         self.series = Series(watchlist.ASSETS["crypto-usdc"], "Indodax", "close")
         self.start, self.end = watchlist.completed_window(self.series.asset, 5)
         self.first = self.start.isoformat()
@@ -134,6 +136,88 @@ class WatchlistStorageTests(unittest.TestCase):
         assets = {asset["id"]: asset for asset in watchlist.listing()["assets"]}
         self.assertEqual(assets[self.series.asset.id]["quote"]["bid"], 17999)
 
+    def closes(self, asset_id, values, *, provider="Indodax", price_type="close"):
+        """Store one close per day, the last one dated yesterday."""
+        asset = watchlist.ASSETS[asset_id]
+        _, end = watchlist.completed_window(asset, 1)
+        days = [end - timedelta(days=back) for back in range(len(values) - 1, -1, -1)]
+        import_series(
+            Series(asset, provider, price_type),
+            [(day.isoformat(), value) for day, value in zip(days, values)],
+            days[0], end, apply=True, calendar=set(days),
+        )
+
+    def quote(self, asset_id, last, sampled=None):
+        sampled = sampled or datetime.now(timezone.utc)
+        conn = db.connect()
+        try:
+            conn.execute(
+                "INSERT INTO watchlist_quotes (asset_id, sampled_at, last, bid, ask) VALUES (?, ?, ?, ?, ?)",
+                (asset_id, sampled.isoformat(timespec="seconds"), last, last, last),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def signals(self):
+        conn = db.connect()
+        try:
+            return watchlist.compute_signals(conn)
+        finally:
+            conn.close()
+
+    def test_signal_matches_the_deployed_rule_and_is_listed(self):
+        values = [1000 + step * 10 for step in range(40)]
+        self.closes("crypto-xrp", values)
+        frame = pd.DataFrame({
+            "source": "crypto-xrp",
+            "fetched_at": pd.date_range("2026-01-01", periods=40),
+            "sell": [float(value) for value in values],
+        })
+        expected = signals.compute_stats(frame)["crypto-xrp"]
+        result = self.signals()["crypto-xrp"]
+        self.assertEqual(result["signal"], expected["signal"])
+        self.assertEqual(result["reasons"], expected["signal_reasons"])
+        self.assertEqual((result["signal"], result["days_of_data"]), ("SELL", 40))
+        listed = {asset["id"]: asset["signal"] for asset in watchlist.listing()["assets"]}
+        self.assertEqual(listed["crypto-xrp"], result)
+        self.assertIsNone(listed["idx-bbca"])
+
+    def test_short_history_waits(self):
+        self.closes("crypto-xrp", [100, 200])
+        self.assertEqual(self.signals()["crypto-xrp"]["signal"], "WAIT")
+
+    def test_newer_quote_counts_as_todays_close_and_older_one_does_not(self):
+        self.closes("crypto-xrp", [1000 + step * 10 for step in range(40)])
+        self.quote("crypto-xrp", 1400, datetime.now(timezone.utc) - timedelta(days=2))
+        self.assertEqual(self.signals()["crypto-xrp"]["days_of_data"], 40)
+        self.quote("crypto-xrp", 1210)
+        result = self.signals()["crypto-xrp"]
+        self.assertEqual((result["signal"], result["days_of_data"]), ("WAIT", 41))
+
+    def test_quote_without_daily_history_has_no_signal(self):
+        self.quote("crypto-xrp", 1000)
+        self.assertEqual(self.signals(), {})
+
+    def test_signal_never_mixes_providers(self):
+        self.closes("crypto-xrp", [1000 + step * 10 for step in range(40)])
+        self.closes("crypto-xrp", [5, 5, 5], provider="Alternative")
+        self.assertEqual(self.signals()["crypto-xrp"]["days_of_data"], 3)
+
+    def test_mutual_fund_has_no_signal(self):
+        self.closes("mf-bdkm", [1000 + step for step in range(40)], provider="Fund", price_type="nav")
+        self.assertEqual(self.signals(), {})
+
+    def test_refresh_fills_a_year_from_indodax(self):
+        with (
+            patch.dict(os.environ, {"WATCHLIST_START_DATE": ""}),
+            patch("app.watchlist_import.api_series", side_effect=ValueError("stop")) as fetch,
+            self.assertLogs("app.watchlist_import", level="ERROR"),
+        ):
+            refresh_api_series("indodax")
+        _, _, start, end = fetch.call_args.args
+        self.assertEqual((end - start).days, 364)
+
 
 class FakeResponse:
     def __init__(self, status_code, payload=None):
@@ -182,6 +266,7 @@ class YahooTests(unittest.TestCase):
         self.addCleanup(settings.stop)
         if database_url:
             self.addCleanup(WatchlistStorageTests.drop_test_schema, database_url, schema)
+        watchlist._signal_cache.clear()
         sleep = patch("app.yahoo.time.sleep")
         sleep.start()
         self.addCleanup(sleep.stop)

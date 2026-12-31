@@ -46,6 +46,8 @@ export interface WatchlistAsset {
   quote_provider: string;
   latest: (WatchlistPoint & { provider: string; price_type: WatchlistPriceType }) | null;
   quote: WatchlistQuote | null;
+  /** Null when there is no daily history, or the rule does not suit the asset. */
+  signal: { signal: "BUY" | "SELL" | "WAIT"; reasons: string[]; days_of_data: number } | null;
 }
 
 export interface WatchlistHistory {
